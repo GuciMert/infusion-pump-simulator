@@ -1,0 +1,9 @@
+node_modules/
+fonts/node_modules/
+shots/
+tests/out/
+archive/
+specimen/
+__pycache__/
+*.pyc
+.DS_Store

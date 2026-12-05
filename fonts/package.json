@@ -1,0 +1,9 @@
+{
+  "name": "infusion-pump-simulator-fonts",
+  "private": true,
+  "description": "Source files for the two embedded typefaces. Only make_fonts.py needs them.",
+  "dependencies": {
+    "@fontsource/fira-sans": "^5.3.0",
+    "@fontsource/literata": "^5.3.0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "infusion-pump-simulator",
+  "version": "1.2.0",
+  "private": true,
+  "description": "A fictional infusion pump in the browser, built for a usability pilot that compares a direct start with a summary before the start.",
+  "scripts": {
+    "build": "python3 build.py",
+    "test": "node tests/e2e.js",
+    "test:timing": "node tests/timing.js",
+    "shots": "node tests/shots.js",
+    "validate": "sh tests/validate.sh"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0"
+  }
+}
