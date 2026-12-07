@@ -1,523 +1,293 @@
-<div class="app" id="app" data-screen="setup">
+<div class="wrap">
+<header class="head">
+  <h1>Infusion pump bedside simulator</h1>
+  <p class="lead">One volumetric pump, one adult intensive care patient, four high-alert drugs. You are the nurse. Set the pump up, start the infusion and deal with what goes wrong. The patient responds through published pharmacokinetic models, and the faults are the kinds of problem that reach the FDA in adverse event reports.</p>
+  <p class="ribbon">A mathematical model of an idealised pump and patient, not a basis for clinical decisions.</p>
+  <nav class="contents" aria-label="Contents">
+    <span>On this page</span>
+    <a href="#shift">The shift</a>
+    <a href="#setup">How an infusion is set up</a>
+    <a href="#reports">Reported problems behind the events</a>
+    <a href="#model">Patient and pump model</a>
+    <a href="#selftest">Model check</a>
+    <a href="#limits">Limits</a>
+    <a href="#refs">References</a>
+  </nav>
+</header>
+
 <main>
+<section class="shift" id="shift">
+  <h2>The shift</h2>
+  <div id="picker">
+    <p class="pick-note">Pick a bed. Each one has its own order, its own patient and its own trouble, and the timing shifts a little every run. Some infusions you start from an empty pole, others you take over while they run. The clock is faster than real time and slows down while an alarm is active.</p>
+    <div class="beds" id="beds"></div>
+    <button class="act strong surprise" id="surprise">Give me any bed</button>
+  </div>
 
-<!-- =====================================================================
-     MAIN PAGE: the demo, the pilot session form, the records and the write-up.
-     A participant never sees this page. Once a session starts, only the participant screens open.
-     ===================================================================== -->
-<section class="screen" id="screen-setup" aria-labelledby="setup-title">
-  <div class="page">
-    <header class="masthead">
-      <h1 id="setup-title" tabindex="-1">Infusion pump simulator</h1>
-      <p class="standfirst">A made-up infusion pump with two versions of its start screen. Every press is timed and logged. It was built for a usability pilot with nursing students, and no real patient, drug or dose appears anywhere in it.</p>
-    </header>
-
-    <div class="language" role="radiogroup" aria-labelledby="lang-label">
-      <span class="language-label" id="lang-label">Participant screens in</span>
-      <label for="lang-en"><input type="radio" name="lang" id="lang-en" value="en" checked>English</label>
-      <label for="lang-tr" lang="tr"><input type="radio" name="lang" id="lang-tr" value="tr">Türkçe</label>
-      <span class="hint">Applies to the demo and to the next session. This page and the data files stay in English.</span>
+  <div id="run" hidden>
+    <div class="bar">
+      <span class="what" id="barWhat"></span>
+      <span class="clock num" id="barClock">08:00</span>
+      <span class="left" id="barLeft"></span>
+      <span class="grow"></span>
+      <span class="speed" role="group" aria-label="Clock speed">Clock
+        <button data-speed="0" aria-pressed="false">Hold</button>
+        <button data-speed="0.5" aria-pressed="false">Half</button>
+        <button data-speed="1" aria-pressed="true">1x</button>
+        <button data-speed="2" aria-pressed="false">2x</button>
+        <button data-speed="4" aria-pressed="false">4x</button>
+      </span>
+      <button class="act" id="endBtn">End the shift</button>
     </div>
 
-    <div class="doors">
-      <div>
-        <div class="pump" role="group" aria-labelledby="demo-title">
-          <div class="bezel"><div class="display"><div class="idle">
-            <h2 id="demo-title">Try it first</h2>
-            <p>One task, about half a minute. What it measured is explained at the end.</p>
-            <p class="small">The demo saves nothing.</p>
-            <button type="button" class="key go" id="demo-start">Start the demo</button>
-          </div></div></div>
-          <div class="pump-chin"><span><span class="lamp"></span>Standby</span><span class="plate">Yelkovan <span>fictional training pump</span></span></div>
+    <div class="stage">
+      <div class="col left">
+        <div class="monitor" id="monitor" aria-label="Patient monitor">
+          <div class="vital hr" id="tHr"><div class="lab">Heart rate</div><span class="val" id="vHr">78</span><span class="u">/min</span></div>
+          <div class="vital map" id="tMap"><div class="lab">Mean pressure</div><span class="val" id="vMap">82</span><span class="u">mmHg</span></div>
+          <div class="vital spo2" id="tSpo2"><div class="lab">Oxygen saturation</div><span class="val" id="vSpo2">97</span><span class="u">%</span></div>
+          <div class="vital rr" id="tRr"><div class="lab">Breathing</div><span class="val" id="vRr">14</span><span class="u">/min</span></div>
+          <div class="vital labv"><div class="lab" id="labName">Last result</div><span class="val" id="labVal">none yet</span><div class="when" id="labWhen"></div></div>
+          <canvas id="trace" width="900" height="112" aria-hidden="true"></canvas>
         </div>
-        <p class="aside-note">The rest of this page describes the study. It makes more sense after the demo.</p>
+
+        <svg class="scene" id="scene" viewBox="0 0 720 400" role="img" aria-labelledby="sceneT sceneD">
+          <title id="sceneT">The bedside</title>
+          <desc id="sceneD">The patient in bed on the left, the drip stand with the bag and the pump on the right, and the line between them. The notes below say in words what changes here.</desc>
+          <rect x="0" y="0" width="720" height="372" fill="#F4F5F1"/>
+          <rect x="0" y="372" width="720" height="28" fill="#E3E6E0"/>
+          <line x1="0" y1="372" x2="720" y2="372" stroke="#17201C" stroke-width="1"/>
+
+          <!-- wall socket and mains cable -->
+          <rect x="690" y="292" width="22" height="28" rx="3" fill="#fff" class="ol"/>
+          <circle cx="697" cy="306" r="1.6"/><circle cx="705" cy="306" r="1.6"/>
+          <path id="cableIn" class="ol" fill="none" d="M678 284 C 690 284, 684 306, 692 306"/>
+          <path id="cableOut" class="ol" fill="none" d="M678 284 C 692 300, 684 350, 672 368" hidden/>
+
+          <!-- bed -->
+          <rect x="22" y="206" width="10" height="156" rx="3" fill="#8A958D" class="ol"/>
+          <rect x="458" y="262" width="8" height="100" rx="3" fill="#8A958D" class="ol"/>
+          <path d="M48 308 V362 M446 308 V362" class="ol"/>
+          <rect x="28" y="296" width="436" height="12" rx="3" fill="#A7B1AA" class="ol"/>
+          <rect x="34" y="268" width="424" height="28" rx="8" fill="#FBFAF6" class="ol"/>
+          <rect x="42" y="250" width="96" height="22" rx="10" fill="#fff" class="ol"/>
+
+          <!-- patient -->
+          <path d="M112 268 L112 256 Q150 236 210 240 L440 254 Q452 256 452 268 Z" fill="#C9D4DC" class="ol"/>
+          <ellipse id="chest" cx="196" cy="254" rx="74" ry="20" fill="#C9D4DC" class="ol"/>
+          <rect x="121" y="254" width="150" height="13" fill="#C9D4DC"/>
+          <circle id="head" cx="92" cy="236" r="22" fill="#E3BFA3" class="ol"/>
+          <g id="eyesOpen"><circle cx="85" cy="231" r="1.9"/><circle cx="100" cy="229" r="1.9"/></g>
+          <path id="eyesShut" d="M82 231 h6 M97 229 h6" class="ol" fill="none" hidden/>
+          <path id="mouth" d="M87 245 q6 3 12 -1" class="ol" fill="none"/>
+          <g id="sweat" fill="#5D9CC4" hidden><circle cx="74" cy="222" r="2"/><circle cx="110" cy="220" r="2"/><circle cx="68" cy="236" r="1.6"/></g>
+          <rect id="arm" x="176" y="246" width="168" height="13" rx="6.5" transform="rotate(3 176 252)" fill="#E3BFA3" class="ol"/>
+          <rect x="314" y="248" width="18" height="9" rx="2" transform="rotate(3 176 252)" fill="#fff" class="ol"/>
+          <g id="bleed" hidden><circle cx="300" cy="262" r="6" fill="#7A3B6B" opacity=".45"/><circle cx="338" cy="266" r="3" fill="#B3261E"/></g>
+          <ellipse id="leak" cx="344" cy="274" rx="22" ry="4" fill="#9CC3DE" hidden/>
+          <g id="bubble" hidden>
+            <rect x="112" y="158" width="250" height="40" rx="12" fill="#fff" class="ol"/>
+            <path d="M132 198 l-16 14 l30 -14" fill="#fff" class="ol"/>
+            <path d="M133.5 197.5 h11" stroke="#fff" stroke-width="3"/>
+            <text id="bubbleT" x="128" y="183" font-size="14"></text>
+          </g>
+
+          <!-- drip stand -->
+          <line x1="624" y1="24" x2="624" y2="372" stroke="#6C7872" stroke-width="5" stroke-linecap="round"/>
+          <path d="M584 372 h80" stroke="#6C7872" stroke-width="6" stroke-linecap="round"/>
+          <path d="M624 28 h-56 v12" fill="none" stroke="#6C7872" stroke-width="3" stroke-linecap="round"/>
+
+          <!-- bag, chamber, upstream line -->
+          <g id="bag" hidden>
+            <rect x="530" y="40" width="76" height="96" rx="10" fill="#F7FAFB" class="ol"/>
+            <clipPath id="bagClip"><rect x="532" y="42" width="72" height="92" rx="8"/></clipPath>
+            <rect id="bagFluid" x="532" y="42" width="72" height="92" fill="#9CC3DE" clip-path="url(#bagClip)"/>
+            <rect x="535" y="58" width="66" height="42" rx="2" fill="#fff" stroke="#17201C" stroke-width="1"/>
+            <text id="bagL1" x="568" y="73" font-size="9" font-weight="600" text-anchor="middle"></text>
+            <text id="bagL2" x="568" y="84" font-size="8" text-anchor="middle"></text>
+            <text id="bagL3" x="568" y="94" font-size="8" text-anchor="middle"></text>
+            <path d="M568 136 v6" class="ol"/>
+            <rect x="561" y="142" width="14" height="32" rx="5" fill="#F7FAFB" class="ol"/>
+            <rect id="pool" x="562.5" y="162" width="11" height="10.5" rx="3" fill="#9CC3DE"/>
+            <circle id="drop" cx="568" cy="146" r="2.2" fill="#5D9CC4" hidden/>
+            <line id="stream" x1="568" y1="144" x2="568" y2="164" stroke="#5D9CC4" stroke-width="3" hidden/>
+            <path class="tube" d="M568 174 V214"/>
+            <path class="lumen" id="lumenUp" d="M568 174 V214"/>
+            <g id="airB" fill="#fff" stroke="#17201C" stroke-width="1" hidden><circle cx="568" cy="179" r="2.4"/><circle cx="568" cy="203" r="2"/><circle cx="568" cy="209" r="2.4"/></g>
+            <rect x="557" y="184" width="22" height="14" rx="3" fill="#fff" class="ol"/>
+            <circle id="wheel" cx="568" cy="191" r="4.5" fill="#17201C"/>
+            <text id="clampT" x="552" y="195" font-size="9" text-anchor="end">clamp closed</text>
+          </g>
+
+          <!-- pump on the stand -->
+          <rect x="528" y="214" width="156" height="86" rx="14" fill="#BFD6C8" class="ol"/>
+          <rect id="doorShut" x="536" y="222" width="64" height="70" rx="6" fill="#A9C5B5" class="ol"/>
+          <g id="doorOpenG" hidden>
+            <rect x="536" y="222" width="64" height="70" rx="6" fill="#2A332E" class="ol"/>
+            <path id="setIn" class="tube" d="M568 222 V292"/>
+            <path d="M536 224 l-24 10 v60 l24 -4 z" fill="#A9C5B5" class="ol"/>
+          </g>
+          <rect x="608" y="226" width="68" height="34" rx="3" fill="#F6F8F2" stroke="#17201C" stroke-width="1"/>
+          <text id="miniA" x="642" y="241" font-size="11" font-weight="600" text-anchor="middle"></text>
+          <text id="miniB" x="642" y="254" font-size="9" text-anchor="middle"></text>
+          <circle id="sLamp" class="lampdot off" cx="668" cy="280" r="5" stroke="#17201C" stroke-width="1"/>
+
+          <!-- downstream line -->
+          <g id="lineOn" hidden>
+            <path class="tube" d="M568 300 C 568 356, 470 356, 430 318 S 372 268, 330 262"/>
+            <path class="lumen" d="M568 300 C 568 356, 470 356, 430 318 S 372 268, 330 262"/>
+            <path class="flow" id="flow" d="M568 300 C 568 356, 470 356, 430 318 S 372 268, 330 262" hidden/>
+            <g id="kinkG" hidden>
+              <circle cx="431" cy="319" r="15" fill="#F4F5F1"/>
+              <path d="M442 330 l-9 -4 l8 -9 l-12 -3 l6 -8" fill="none" stroke="#7E8C84" stroke-width="4" stroke-linejoin="bevel" stroke-linecap="round"/>
+            </g>
+          </g>
+          <g id="lineOff" hidden>
+            <path class="tube" d="M568 300 C 568 338, 552 352, 534 360"/>
+            <path class="lumen" d="M568 300 C 568 338, 552 352, 534 360"/>
+            <ellipse id="puddle" cx="528" cy="374" rx="18" ry="3" fill="#9CC3DE" hidden/>
+          </g>
+        </svg>
+
+        <div class="under">
+          <div class="paper card" id="card" aria-live="polite"></div>
+          <div class="hands" id="hands" aria-label="What you can do"></div>
+        </div>
+        <div class="paper notes"><h3>Notes</h3><ol id="notes"></ol></div>
       </div>
 
-      <div class="paper form" role="group" aria-labelledby="new-title">
-        <h2 id="new-title">Pilot session</h2>
-        <div class="field">
-          <label for="code-input">Anonymous participant code</label>
-          <input class="text" id="code-input" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="code-hint code-error">
-          <p class="hint" id="code-hint">Example: P01. No names and no student numbers.</p>
-          <p class="err" id="code-error" aria-live="polite"></p>
-        </div>
-        <fieldset aria-describedby="order-error">
-          <legend class="legend">Session sequence</legend>
-          <div class="orders">
-            <label class="order" for="order-1"><input type="radio" name="order" id="order-1" value="1"><span class="order-label">A/Task 1 then B/Task 2</span><span class="order-count" id="order-count-1"></span></label>
-            <label class="order" for="order-2"><input type="radio" name="order" id="order-2" value="2"><span class="order-label">B/Task 1 then A/Task 2</span><span class="order-count" id="order-count-2"></span></label>
-            <label class="order" for="order-3"><input type="radio" name="order" id="order-3" value="3"><span class="order-label">A/Task 2 then B/Task 1</span><span class="order-count" id="order-count-3"></span></label>
-            <label class="order" for="order-4"><input type="radio" name="order" id="order-4" value="4"><span class="order-label">B/Task 2 then A/Task 1</span><span class="order-count" id="order-count-4"></span></label>
+      <div class="col right">
+        <div class="pump" id="pump" aria-label="Infusion pump, front panel">
+          <div class="bezel"><div class="lcd" id="lcd" aria-live="polite"></div></div>
+          <div class="keys" id="keys">
+            <button class="k" data-k="7">7</button><button class="k" data-k="8">8</button><button class="k" data-k="9">9</button><button class="k fn" data-k="clear">Clear</button>
+            <button class="k" data-k="4">4</button><button class="k" data-k="5">5</button><button class="k" data-k="6">6</button><button class="k fn" data-k="back">Back</button>
+            <button class="k" data-k="1">1</button><button class="k" data-k="2">2</button><button class="k" data-k="3">3</button><button class="k fn" data-k="dose">Dose</button>
+            <button class="k" data-k="0">0</button><button class="k" data-k="." aria-label="Decimal point">.</button><button class="k fn wide" data-k="enter">Enter</button>
+            <button class="k fn" data-k="power">On/Off</button><button class="k fn stop" data-k="stop">Stop</button><button class="k go wide" data-k="start">Start</button>
           </div>
-          <p class="err" id="order-error" aria-live="polite"></p>
-        </fieldset>
-        <div class="start-row">
-          <button type="button" class="btn go big" id="start-session">Start session</button>
-          <p class="note" id="order-advice"></p>
+          <div class="chin"><span><span class="lamp" id="lamp"></span><span id="lampT">Standby</span></span><span id="power">Mains</span></div>
         </div>
-        <p class="err" id="window-error" aria-live="polite"></p>
-        <p class="note">The participant should not see this page. Start the session, then hand over the screen; nothing on it says which version is running. To stop early, reload the page: the browser asks first, and a finished task keeps its row.</p>
+        <div class="paper sheet" id="order"></div>
+        <div class="paper sheet" id="check"></div>
       </div>
     </div>
-
-    <div class="banner" id="storage-banner" hidden>This browser does not allow persistent storage. Results are kept only while this page stays open, so download the CSV at the end of every session.</div>
-
-    <nav class="contents" aria-labelledby="contents-title">
-      <h2 id="contents-title">Contents</h2>
-      <ol>
-        <li><a href="#records-title">Records on this device</a></li>
-        <li><a href="#what-title">What is measured</a></li>
-        <li><a href="#why-title">Why it is built this way</a></li>
-        <li><a href="#compare-title">Checked against three sources</a></li>
-        <li><a href="#valid-title">Validation</a></li>
-        <li><a href="#changes-title">Since version 1.0</a></li>
-        <li><a href="#limits-title">Limits</a></li>
-        <li><a href="#dict-title">Data dictionary</a></li>
-        <li><a href="#refs-title">References</a></li>
-      </ol>
-    </nav>
-
-    <section class="block" aria-labelledby="records-title">
-      <h2 id="records-title">Records on this device</h2>
-      <p id="records-summary">No records yet.</p>
-      <div id="records-body" hidden>
-        <div class="scroll mt12"><table class="data" id="records-table"></table></div>
-        <div class="export" id="records-export"></div>
-        <div class="mt12"><button type="button" class="btn danger" id="clear-ask">Delete records</button></div>
-        <div class="confirm" id="clear-confirm" hidden>
-          <span id="clear-text"></span>
-          <button type="button" class="btn danger" id="clear-yes">Yes, delete</button>
-          <button type="button" class="btn" id="clear-no">Cancel</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="block" aria-labelledby="what-title">
-      <h2 id="what-title">What is measured</h2>
-      <p>A nurse reads an order, looks at the pump and presses start. Suppose the number on the pump has the same digits as the order, in a different sequence. Will it be noticed? The pilot asks one question: does a summary shown before the pump starts help nursing students notice a setting that does not match the task card, and correct it?</p>
-      <p>Each participant does two tasks. In one, the button on the settings screen starts the pump directly. That is version A. In the other, the button in the same place opens a summary of the two values first, and the pump is started from there. That is version B. In both tasks the pump opens with a flow rate that is not the one on the card.</p>
-      <div class="scroll mt12">
-        <table>
-          <thead><tr><th>Task</th><th>On the task card</th><th>The pump opens with</th></tr></thead>
-          <tbody>
-            <tr><td>Task 1</td><td>120 mL/h, 240 mL</td><td>102 mL/h, 240 mL</td></tr>
-            <tr><td>Task 2</td><td>150 mL/h, 300 mL</td><td>105 mL/h, 300 mL</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="mt16">The main outcome is whether both settings match the card at the first real start. On its own that would leave a gap in version B: it would not show whether a correction was made before the summary or because of it. So each trial also keeps the following.</p>
-      <ul class="plain">
-        <li>The two values on the pump at the first valid press of the button on the settings screen. In version A that press is the start. In version B it is the first time the summary opens.</li>
-        <li>Four durations: the whole task, the time to the first press, the time to the first keystroke in a field, and the time spent on the summary. Each comes from the timestamp of the press itself, in milliseconds.</li>
-        <li>How often the participant went back from the summary to edit, how many presses were made with an invalid entry, and how many fast presses were ignored.</li>
-        <li>Whether the tab was hidden during the task, the size of the window, and whether the card and the pump stood side by side.</li>
-      </ul>
-      <p class="mt16">With these, every trial falls into one of four classes. <span class="term">Correct at first press</span>: the participant fixed the mismatch without seeing a summary. <span class="term">Corrected after summary</span>: the error was caught before the start, which the FDA guidance calls a close call and Wan and colleagues call a near-miss [14, 18]. <span class="term">Started wrong</span>: the pump began to run with a value that is not on the card. <span class="term">Made wrong after summary</span>: a value that was right at the first press was changed to a wrong one after going back.</p>
-      <p>The first press answers one more question. A button that says "Continue" tells the participant that another step is coming. If fewer mismatches are corrected before that press in version B than before the press in version A, the summary is not only catching errors. It is also inviting people to put the check off.</p>
-      <p>Time is not a measure of success here. The FDA guidance says task time shows success only where speed matters clinically, although it can help to compare two designs [14]. That is how it is used: to see how many seconds the summary costs.</p>
-      <p>By the definitions of IEC 62366-1 and the FDA guidance, this is a formative evaluation [1, 14]. It does not stand in for the human factors validation test of a real device, or for the conformity tests of IEC 60601-2-24 [17].</p>
-    </section>
-
-    <section class="block" aria-labelledby="why-title">
-      <h2 id="why-title">Why it is built this way</h2>
-      <p>Deviations in infusion practice are common, and most of them carry little potential for harm. In 16 hospital trusts in England, 11.5% of 2,008 observed infusions had an error and 53% had a discrepancy. In 7.6% the rate was not the one prescribed, and 23 errors, 1.1% of the infusions, were judged potentially harmful [10]. In 10 US hospitals, 60% of 1,164 administrations given with smart pumps had at least one error, labelling errors and a bypassed drug library among them [11]. Between 2005 and 2009 the FDA received about 56,000 adverse event reports about infusion pumps, and there were 87 recalls. Software defects and user interface problems were among the most often reported [2].</p>
-      <p>A bedside infusion pump is not a class III device. In the EU, the MDR classification guidance lists infusion pumps among its class IIb examples under Rule 12 [15]. In the US they are Class II under 21 CFR 880.5725 [16]. Class III begins where the device steers the therapy by its own sensing: the examples under Rule 22 include closed-loop delivery systems and infusion pumps with integrated sensors that adapt the therapy [15]. Implanted pumps are class III as well, as active implantable devices under Rule 8 in the EU [15] and under a product code of their own, which requires premarket approval, in the US [16].</p>
-      <div class="scroll mt16">
-        <table class="wide">
-          <thead><tr><th>Decision</th><th>Reason</th><th>Source</th></tr></thead>
-          <tbody>
-            <tr><td>Copying from a task card to the pump</td><td>Programming a pump means reading numbers from a separate prescription chart and keying them into the device. The task imitates that, with values of the kind such charts hold: in logs from 104 hospital pumps about 70% of the numbers typed ended in 0, most rates had three digits and about 3% contained a decimal point.</td><td>[5]</td></tr>
-            <tr><td>102 for 120, 105 for 150</td><td>The taxonomy of number entry errors calls this an "anagram": the right digits in the wrong order, as in 81496 for 89416. It was one of the most frequent kinds, 43 of the 350 errors collected in that study. Here it sits in the same field and takes the same form in both tasks: the last two digits change places.</td><td>[4]</td></tr>
-            <tr><td>Version B is a second confirmation step</td><td>A summative evaluation of a real pump recommended a second confirmation of parameters as the measure against wrong number input. Version B is that measure in its plainest form, and the pilot looks at whether it works.</td><td>[18]</td></tr>
-            <tr><td>The summary shows the entered values and nothing else</td><td>No colour, no emphasis, no comparison with the card, because what is measured is a passive chance to check, and such a chance is known to be weak. When participants copied six-digit numbers and then reached a check step, 34% of planted digit swaps were corrected [7]. In an eye-tracking study about two thirds of entries got no visual check at all after the last key press [8]. In a data entry experiment, checking by eye left about thirty times as many errors as entering the data twice, and was not significantly better than no check [21]. Comparing an entry with its instruction is hard to do accurately [9]. The result here is not a foregone conclusion.</td><td>[7], [8], [9], [21]</td></tr>
-            <tr><td>No visible delay on the summary</td><td>In the study with the check step, locking the confirm button for 3 or 6 seconds raised the share of corrected errors from 34% to 62% and 65%. A delay on the summary would have mixed that effect with the effect of the summary itself. The 0.5 s window against double clicks is the one exception. It is described under Limits.</td><td>[7]</td></tr>
-            <tr><td>Same entry method, type and layout in both versions</td><td>The entry method changes what gets noticed. When the software slipped four repeated-key errors into each participant's entries, 1.7 of the four went unnoticed on average with a keypad and 0.3 with up and down keys, and the eyes stayed on the display far less with the keypad [6]. The kind of check made after the last key press differs between the two methods as well [8]. So both versions use one entry method, and the numbers and "Start" on the summary sit exactly where the fields and "Continue" sit on the settings screen.</td><td>[6], [8]</td></tr>
-            <tr><td>Invalid entries are blocked, and the reason is shown under the field</td><td>Many devices and programs ignore a malformed number or read it in some arbitrary way: one calculator takes 1.2.3 as 1.23. Blocking such entries and saying why was estimated to roughly halve the risk of errors that are out by a factor of ten. The decimal mark of the other language is not accepted either: "1,200" can be read as two different numbers, so it is not guessed.</td><td>[3]</td></tr>
-            <tr><td>Fields take six characters at most</td><td>If part of a number does not fit on the screen, the value that is seen and the value that is recorded drift apart.</td><td>design decision</td></tr>
-            <tr><td>Plain zero, no trailing zero, no bare decimal point</td><td>The ISMP list of error-prone symbols includes the slashed zero, which has been mistaken for 4, 6, 8 and 9. The list marks that entry as mostly a handwriting problem, so the plain zero of the typeface is a precaution, not a requirement. The list also names the trailing zero (1.0 read as 10) and the missing leading zero (.5 read as 5). In line with that, the summary and the record show 120, never 120.0, and an entry such as .5 is refused.</td><td>[20]</td></tr>
-            <tr><td>Presses in the 0.5 s after a screen change are not acted on</td><td>One of the problems reported to the FDA is a single keystroke being registered several times. The window keeps the second press of a double click from landing on a button of the new screen and skipping the summary. Every ignored press is logged.</td><td>[19]</td></tr>
-            <tr><td>Buttons say what they do; "Edit" and "Start" sit at opposite ends</td><td>The reported problems include a "PRESS CONFIRM" message that does not say what is being confirmed, and a start key placed next to the power key.</td><td>[19]</td></tr>
-            <tr><td>Recording is automatic, and time comes from the stamp of the press</td><td>The guidance suggests automated data capture when interactions are subtle or fast. The event stamp gives the moment of the press even if the browser was busy at that instant.</td><td>[14]</td></tr>
-            <tr><td>Planted mismatch, counterbalanced order</td><td>Error detection at the pump has been measured this way before: in simulation, with planted errors and a counterbalanced order. With errors planted in orders, labels and wristbands, nurses remedied 60% of the wrong-drug errors whatever the type of pump [13]. With pumps programmed wrongly on purpose, a second nurse working from a checklist caught 80% to 90% [12].</td><td>[12], [13]</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="block" aria-labelledby="compare-title">
-      <h2 id="compare-title">Checked against three sources</h2>
-      <p>The simulator was compared line by line with three texts: the FDA page of reported pump problems [19], the FDA human factors guidance [14], and a 2026 study that evaluated a real pump with nurses [18]. What did not hold up was fixed in version 1.1. What could not be fixed is listed under Limits.</p>
-
-      <h3>Problems reported to the FDA</h3>
-      <div class="scroll">
-        <table class="pairtable">
-          <thead><tr><th>Reported problem</th><th>In the simulator</th></tr></thead>
-          <tbody>
-            <tr><td>One keystroke is read as several; a setting of 10 mL/h was registered as 100 mL/h</td><td>Presses in the 0.5 s after a screen change are not acted on, and they are counted. There is no separate measure against a repeated digit: such an error stays a valid value that does not match the card, which is the kind the summary is meant to catch.</td></tr>
-            <tr><td>The screen does not show which units to use; pounds were entered instead of kilograms</td><td>The unit stands next to every number on the card, the settings screen and the summary.</td></tr>
-            <tr><td>No warning when inappropriate data is entered</td><td>Empty, zero, negative and non-numeric entries are blocked with an explanation under the field. There is no warning and no limit for plausible but wrong values; that is the behaviour being measured.</td></tr>
-            <tr><td>The "Start Infusion" key is next to the power key</td><td>On the summary, "Edit" is on the left and "Start" at the far right.</td></tr>
-            <tr><td>"PRESS CONFIRM": the warning or the settings? The message does not say</td><td>"Start" runs the pump and "Edit" goes back to the settings. There is no button called "Confirm" or "OK".</td></tr>
-            <tr><td>Warnings appear so often that users ignore them</td><td>A summary that appears at every start carries the same risk. That is what the pilot looks at: is the summary read, or clicked through? The time spent on it is recorded for this reason.</td></tr>
-            <tr><td>The wording of status messages does not lead users to the right action</td><td>Error messages say what is wrong and what to type. There are no abbreviations on screen.</td></tr>
-            <tr><td>Alarms, batteries, mechanical set-up, broken parts, fire</td><td>Outside the scope of the simulator.</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3>FDA human factors guidance, edition of 3 August 2026</h3>
-      <div class="scroll">
-        <table class="pairtable">
-          <thead><tr><th>The guidance</th><th>This pilot</th></tr></thead>
-          <tbody>
-            <tr><td>A formative evaluation explores the strengths and weaknesses of a design and use errors nobody anticipated; it can also be used to see whether risk control measures work (sections 3 and 6.4.3)</td><td>The pilot is of this kind: it tests one risk control measure, the summary screen. It is not a validation test.</td></tr>
-            <tr><td>The protocol states seven things: purpose, the part of the interface being evaluated, scenarios and tasks, participants, data collection method, analysis method, and how the results will be used (6.4.3)</td><td>Purpose, the part evaluated, the tasks and data collection are defined in this tool. Participant selection, the analysis plan and the use of the results belong in the researcher's protocol.</td></tr>
-            <tr><td>Risk control in order of preference: safety by design first, then protective measures in the device, and last information for safety. One example of a protective measure is a warning screen that reminds the user of a data entry before going on. Each measure is tested to show that it removes the hazard and creates no new one (section 7)</td><td>The summary screen is on the second step. For new hazards the record shows the time the summary adds, staying on the summary without starting, and going back to turn a correct value into a wrong one.</td></tr>
-            <tr><td>The facilitator stays impartial; participants use the device independently and as naturally as possible (6.4 and 8.1)</td><td>There is one neutral instruction. The version label, any score and the research question are not shown to the participant. Thinking aloud may be useful in formative work, but the guidance notes that it does not reflect actual use behaviour. It is not asked for here, because the behaviour being measured is checking.</td></tr>
-            <tr><td>Success is defined for each task before testing (8.1.2)</td><td>Both settings equal the card at the first real start.</td></tr>
-            <tr><td>Observational data include use errors, errors the user recovered from (close calls), repeated attempts and apparent confusion (8.1.5.1)</td><td>All four are in the record: a wrong start; a correction after the summary; counts of invalid entries and of returns; time spent on the summary.</td></tr>
-            <tr><td>Task time is a measure of success only if speed is clinically relevant; it can help when comparing designs (8.1.5)</td><td>Time is not a success criterion here. It is the cost comparison between the two versions.</td></tr>
-            <tr><td>After the tasks comes an interview with open-ended, neutral questions; every observed error is discussed with the participant (8.1.5.3)</td><td>The results screen prepares the question to ask for each error and each recovery recorded in the session. Answers are not stored in the tool. Only whether the participant said they saw the difference is coded.</td></tr>
-            <tr><td>Results are analysed qualitatively. The aim is to find out why a use error happened, not to hold its frequency against a numerical threshold (8.1.6 and Appendix A)</td><td>The difference in proportions between A and B feeds a design decision. It is not an acceptance criterion.</td></tr>
-            <tr><td>Participants represent the real users; in validation testing, at least 15 per user group (8.1.1)</td><td>Nursing students are not trained pump users. That is acceptable in formative work, but problems may occur at a different rate in practice.</td></tr>
-            <tr><td>Training resembles the training real users would get (8.1.4)</td><td>No training is given in the pilot, whereas real pump users are trained. The protocol should say so, and the result should be read with that in mind.</td></tr>
-            <tr><td>Use errors caused by the test conditions are assessed separately (Appendix B)</td><td>A pump that opens with a wrong value does not always have a counterpart in real use. This should be asked about in the interview.</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3>Side by side with Wan and colleagues (2026)</h3>
-      <div class="scroll">
-        <table class="pairtable">
-          <thead><tr><th></th><th>Wan et al. 2026</th><th>This pilot</th></tr></thead>
-          <tbody>
-            <tr><td>Type</td><td>Summative usability evaluation</td><td>Formative; a comparison of two versions</td></tr>
-            <tr><td>Device and setting</td><td>A real infusion pump in a laboratory arranged as an intensive care room</td><td>A fictional pump in a browser</td></tr>
-            <tr><td>Participants</td><td>12 nurses with pump experience, trained on the device beforehand</td><td>Nursing students, no training. The number should be a multiple of four so that the four sequences stay balanced.</td></tr>
-            <tr><td>Tasks</td><td>12 operational tasks (accessories, programming, settings, alarms) and 7 knowledge tasks, in the same order for everyone</td><td>2 programming tasks; version and task order are balanced over four sequences</td></tr>
-            <tr><td>Time</td><td>From video: it starts when the instruction has been read out and ends when the participant says the task is done</td><td>Automatic: from "Begin task" to the first start, in milliseconds</td></tr>
-            <tr><td>Problem classes</td><td>79 difficult operations, 9 near-misses, 36 operation failures</td><td>Correct at first press, corrected after summary, started wrong, made wrong after summary</td></tr>
-            <tr><td>Wrong number input</td><td>Seen three times: one near-miss and two failures. Recommended measure: a second confirmation for parameters</td><td>Version B is that measure</td></tr>
-            <tr><td>Cost of the extra step</td><td>Not starting the infusion after programming happened 5 times. One nurse said that on conventional pumps the infusion starts when the confirm key is pressed</td><td>Version B adds a step too. Staying on the summary without starting shows up as a long summary time.</td></tr>
-            <tr><td>Subjective data</td><td>11 items on a 7-point scale, and interviews</td><td>An interview guide, no scale</td></tr>
-            <tr><td>Time to program in mL/h mode</td><td>In the task of setting the rate to 254.5 mL/h and starting: mean 69.4 s (SD 58.7), median 49.0 s</td><td>No data yet</td></tr>
-            <tr><td>Limits named by the authors</td><td>One interface, a fixed task order, the effect of training not measured, a quiet setting. Eye tracking is suggested for future work</td><td>There are two interfaces and a balanced order. The limits on training and setting apply here too.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="block" aria-labelledby="valid-title">
-      <h2 id="valid-title">Validation</h2>
-      <p>This section is about whether the software measures what it says it measures. Whether the summary screen works is a different question, and only the pilot with participants can answer it. The numbers below were obtained on {{date}} in {{browser}}, with automated clicks.</p>
-      <div class="scroll mt12">
-        <table class="checks">
-          <thead><tr><th>Check</th><th>Result</th></tr></thead>
-          <tbody>
-            <tr><td>Difference between the recorded time and an outside clock, {{timing_n}} trials</td><td>at most {{timing_max}} ms</td></tr>
-            <tr><td>The same difference with the browser busy during the press, {{busy_n}} trials</td><td>at most {{busy_err}} ms</td></tr>
-            <tr><td>Checks run in a browser</td><td>{{e2e_passed}} of {{e2e_total}} passed</td></tr>
-            <tr><td>Task rows recomputed from their event logs</td><td>{{replay_rows}} rows, no difference</td></tr>
-            <tr><td>The page's own self-test</td><td>{{selftests}} of {{selftests}} passed</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <h3>Time</h3>
-      <p>{{timing_n}} trials were run, with task times between {{dur_min}} and {{dur_max}} seconds. Each press was sent to the browser from outside and timed with a clock that the test script keeps in a separate process. The difference between the two, recorded time minus outside clock, had a mean of {{timing_mean}} ms and a standard deviation of {{timing_sd}} ms. Taken without its sign, its median was {{timing_median}} ms and its largest value {{timing_max}} ms, in a trial where the outside clock itself could place the two presses only to within {{worst_window}} ms. No recorded time lay more than 1 ms, the rounding of the record, outside the interval the outside clock allowed for it. In the version B trials the time to the first press and the time on the summary were compared in the same way: over {{parts_n}} intervals the largest difference was {{parts_max}} ms. Against a wall clock inside the page the difference was at most {{wall_max}} ms.</p>
-      <p>When the browser's main thread was kept busy for {{busy_block}} ms during the press, the handler ran {{busy_lag}} ms after the press on average, yet the recorded time was off by at most {{busy_err}} ms from the outside clock ({{busy_n}} trials). Version 1.0 read the clock in the handler. Under the same condition that whole delay would have been added to the time.</p>
-      <p>After "Begin task" was pressed, the browser needed {{paint_mean}} ms on average and {{paint_max}} ms at most to draw the task screen, counted to the second animation frame after the press. This delay is inside the task time and is the same in both versions. When the display showed that frame was not measured, and neither was the latency of the mouse. Both affect the two versions equally.</p>
-      <h3>Function</h3>
-      <p>The five checks named in the brief were run in a real browser, along with the edge cases around them. A start with the default value in version A is recorded as incorrect. Time keeps running while the summary is open. A correction shows up in the summary and in the CSV. The second task opens with its own values and a clock that starts from zero. A session produces exactly two rows.</p>
-      <p>The other checks cover double and triple clicks, six kinds of invalid entry, equal position, type and colour of the settings screen in the two versions, the absence of any version or score word on participant screens, all four sequences and all four outcome classes, both languages of the participant screens, the carrying over of version 1.0 records, a browser with a coarse clock, a browser without persistent storage, and eight window sizes.</p>
-      <h3>Consistency</h3>
-      <p>The durations and counters in every row were recomputed from that trial's event log with separate code. None of the {{replay_rows}} rows differed.</p>
-      <h3>Self-test</h3>
-      <p>Every time the page opens it checks the measurement logic again, in the browser it is running in. It also measures the step of the browser clock: some privacy settings round the clock to 100 ms, and in such a browser milliseconds mean nothing. If a test fails, no real session can start.</p>
-      <p id="selftest-summary">Running the self-test.</p>
-      <details class="mt8">
-        <summary>List of tests</summary>
-        <div class="scroll"><table id="selftest-table"><thead><tr><th>Test</th><th class="c">Result</th></tr></thead><tbody></tbody></table></div>
-      </details>
-      <h3>What was not done</h3>
-      <ul class="plain">
-        <li>No session has been run with a participant yet. Every number on this page comes from automated runs.</li>
-        <li>Validation was done in one browser, Chrome. Firefox and Safari could not be installed in the test environment. In those browsers only the page's own self-test runs.</li>
-        <li>The download prompt of the published page was not seen in a real window. It was tested only against a stand-in that imitates the documented interface of the capability. If a download gets stuck, "Copy CSV" works.</li>
-      </ul>
-    </section>
-
-    <section class="block" aria-labelledby="changes-title">
-      <h2 id="changes-title">Since version 1.0</h2>
-      <p>When the first version was compared with the three sources, the gaps below came out. Most were about measurement.</p>
-      <div class="scroll mt12">
-        <table class="pairtable">
-          <thead><tr><th>In version 1.0</th><th>Now</th></tr></thead>
-          <tbody>
-            <tr><td>Time was read when the button's handler ran</td><td>It is taken from the stamp of the press itself. In the test where the browser was kept busy for {{busy_block}} ms, the old method would have measured the time {{busy_lag}} ms too long on average; the difference is now at most {{busy_err}} ms.</td></tr>
-            <tr><td>Time was rounded to 0.1 s when it was recorded</td><td>It is stored in whole milliseconds and written to the file with three decimals.</td></tr>
-            <tr><td>Only the values at the start were kept</td><td>The values at the first press and the time on the summary are kept too. An error the summary caught can be told apart from one corrected before it.</td></tr>
-            <tr><td>A press ignored after a double click left no trace</td><td>It is counted, and the log says which button it fell on.</td></tr>
-            <tr><td>There was no way to check afterwards how a row came about</td><td>The event log of every trial is kept, and every measure in the row can be recomputed from it.</td></tr>
-            <tr><td>In a narrow window the card moved above the pump, and the session started anyway</td><td>A real session does not start unless the card and the pump fit side by side. Window size and layout are written to every row.</td></tr>
-            <tr><td>A hidden tab, a coarse browser clock and the software version were not in the record</td><td>A hidden tab is counted, a browser with a coarse clock cannot start a session, and the version is in every row.</td></tr>
-            <tr><td>There was no support for the interview</td><td>The results screen prepares the question to ask for each error and each recovery that was recorded.</td></tr>
-            <tr><td>The FDA guidance was cited with its 2016 date</td><td>The edition of 3 August 2026 was read and compared line by line.</td></tr>
-            <tr><td>The name of the fictional device was too close to a model on the market</td><td>The device is called Yelkovan and is labelled on screen as a fictional training pump.</td></tr>
-            <tr><td>The page, the screens and the data files were in Turkish only</td><td>The page and the data files are in English. Participant screens come in English or Turkish, and each row records which.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <h3>Version 1.2</h3>
-      <p>Version 1.2 changes no measurement code. Every source was read again, and what the page said beyond its sources was corrected.</p>
-      <ul class="plain">
-        <li>The weakness of a passive check is now shown with the experiments themselves and their figures [7, 8, 21]. Before, one sentence summarised them.</li>
-        <li>One study had been cited for planted pump programming errors [13]. Its planted errors were in orders, labels and wristbands. The study with wrongly programmed pumps is [12], and its published correction is now given with it.</li>
-        <li>The paragraph on device class says where class III begins, and names the implanted pump, which is class III in the EU and in the US [15, 16].</li>
-        <li>The slashed zero is described as ISMP describes it: mostly a handwriting problem [20].</li>
-        <li>Five limits were added: the wrong value is not the participant's own slip, every task contains a mismatch, the two mismatches differ in size, a carry-over cannot be separated in two periods, and large numbers carry no separator.</li>
-        <li>The "screen_painted" event and the timing statistics are described for what they are: a frame drawn by the browser, a difference with its sign and one without.</li>
-        <li>On the screens, spacing follows one 4-pixel grid and type one scale. Sizes moved by a few pixels. Texts, behaviour and the position of things relative to each other did not change, with one exception: the sequence labels read "then" where an arrow stood, because the arrow was not in the embedded typeface.</li>
-        <li>A contents list under the session form leads to each section of this page.</li>
-      </ul>
-    </section>
-
-    <section class="block" aria-labelledby="limits-title">
-      <h2 id="limits-title">Limits</h2>
-      <ul class="plain">
-        <li>The device is fictional. A web interface used with a mouse and a keyboard does not stand for a physical keypad, or for a real ward with its interruptions, time pressure and alarms.</li>
-        <li>The wrong value is put on the pump by the simulator. The participant did not type it. Catching one's own slip and noticing a value that was already there are different tasks, and the pilot measures the second. It is closer to checking a pump someone else has programmed than to proofreading one's own entry.</li>
-        <li>Every task contains a mismatch, whereas in practice a wrong value on a pump is the exception. The authors of an earlier simulation remarked that so many planted errors may have made their nurses more alert than usual [13], and the same applies here. The rates of the pilot show how the two versions differ. They do not show how often such an error would be caught on a ward.</li>
-        <li>For the same reason there is no baseline for how long a participant looks at a screen on which nothing is wrong. Whether someone who started with the wrong value looked and missed it, or did not look, cannot be read from the times alone. The interview is there for this.</li>
-        <li>Each participant does two tasks, and the mismatch is in the same field in both. Someone who noticed it in the first may expect it in the second. The four sequences balance this between the versions but do not remove it. With two periods, a carry-over that differs between the sequences cannot be told apart from the effect of the summary. The comparison free of it is the first task of each participant, compared between participants.</li>
-        <li>The two tasks are not equally easy to get wrong: 102 is 15% below 120, and 105 is 30% below 150. Task and version are crossed, so this cannot pass for an effect of the summary, but the analysis should keep task and position as factors.</li>
-        <li>The participants are students and get no training. Experienced nurses may behave differently.</li>
-        <li>For the first 0.5 s after the summary opens, "Start" is not acted on. The window was put there against double clicks, but it also works as a very short lockout: a participant who wants to pass the summary without reading it has to wait half a second. The lockouts that raised checking in the laboratory lasted 3 and 6 seconds [7], and whether half a second does anything is not known. Every press made in that time is logged, so the effect can be seen in the data.</li>
-        <li>There is no upper limit check. Any number above zero that fits in six characters is accepted.</li>
-        <li>Numbers of 1,000 and above are shown without a separator, because the comma is the decimal mark in Turkish. For large doses written in English, ISMP recommends commas from 1,000 upward [20]. The task values stay below 1,000.</li>
-        <li>The two languages of the participant screens differ in more than wording: the decimal mark is a point in English and a comma in Turkish, and the labels are not the same length. Rows from sessions in different languages should not be pooled without looking for a language effect.</li>
-        <li>Records sit in this browser's local storage and are lost if site data is cleared. The lasting record is the downloaded CSV.</li>
-      </ul>
-    </section>
-
-    <section class="block" aria-labelledby="dict-title">
-      <h2 id="dict-title">Data dictionary</h2>
-      <p>The task rows file has one row per task. The first thirteen columns are the fields the brief asks for. The rest were added in version 1.1. "not applicable" marks a value that cannot exist by design, and "none" an event that did not happen. Numbers are written with a decimal point or a decimal comma according to the file format chosen at export, whichever language the participant used.</p>
-      <div class="scroll mt12">
-        <table class="codebook">
-          <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
-          <tbody>
-            <tr><td>participant_code</td><td>The anonymous code entered at the start of the session.</td></tr>
-            <tr><td>task_order</td><td>Position of the task within the session: 1 or 2.</td></tr>
-            <tr><td>version</td><td>A (direct start) or B (summary before the start).</td></tr>
-            <tr><td>task</td><td>Task number: 1 or 2.</td></tr>
-            <tr><td>target_rate_ml_h<br>target_volume_ml</td><td>The values on the task card.</td></tr>
-            <tr><td>initial_rate_ml_h<br>initial_volume_ml</td><td>The values the pump opened with.</td></tr>
-            <tr><td>started_rate_ml_h<br>started_volume_ml</td><td>The values on the pump at the first real start.</td></tr>
-            <tr><td>started_correctly</td><td>"yes" if both values match the card, otherwise "no".</td></tr>
-            <tr><td>task_time_s</td><td>Time from "Begin task" to the first real start.</td></tr>
-            <tr><td>returns_from_summary</td><td>In version B, how many times "Edit" was pressed on the summary; "not applicable" in version A.</td></tr>
-            <tr><td>first_press_rate_ml_h<br>first_press_volume_ml</td><td>The values on the pump at the first valid press of the button on the settings screen. In A this is the start, in B the first opening of the summary.</td></tr>
-            <tr><td>first_press_correct</td><td>Whether both values matched the card at that moment: "yes" or "no".</td></tr>
-            <tr><td>first_press_time_s</td><td>Time from "Begin task" to that first press.</td></tr>
-            <tr><td>outcome_class</td><td>"correct at first press", "corrected after summary", "started wrong" or "made wrong after summary".</td></tr>
-            <tr><td>first_change_time_s</td><td>Time to the first character typed into either field; "none" if nothing was typed.</td></tr>
-            <tr><td>summary_time_s</td><td>Total time the summary was open; "not applicable" in version A.</td></tr>
-            <tr><td>invalid_entry_attempts</td><td>How many times the button was pressed with an invalid entry.</td></tr>
-            <tr><td>ignored_presses</td><td>Presses that arrived in the 0.5 s after a screen change and were not acted on.</td></tr>
-            <tr><td>tab_hidden_count</td><td>How many times the tab was hidden during the task. If it is above zero, the time cannot be trusted.</td></tr>
-            <tr><td>window_px<br>layout</td><td>Window size when the task opened, and whether the card and the pump were "side by side" or "stacked".</td></tr>
-            <tr><td>participant_language</td><td>Language of the participant screens: "en" or "tr".</td></tr>
-            <tr><td>software_version</td><td>Version of the simulator that produced the row.</td></tr>
-            <tr><td>said_noticed</td><td>The answer the researcher coded in the interview: "yes", "no" or "not asked".</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="mt12">The session sequence is not a separate column: the version and task number in the first row identify which of the four was used. In rows collected with version 1.0 the columns added later are empty. The files contain no date and no time, so nothing in them links an anonymous code to an appointment.</p>
-      <h3>Event log</h3>
-      <p>The second file has one row per event. The first four columns are the same as in the task rows. Then come <code>time_s</code> (counted from the "Begin task" press), <code>event</code>, <code>rate</code>, <code>volume</code> and <code>detail</code>. Every duration and counter above can be recomputed from this file. For typed text the rate and volume columns hold the field exactly as it was typed. For an opened summary and for the start they hold the accepted value, written with a decimal point. If typed text starts with =, +, - or @, an apostrophe is put in front so that a spreadsheet does not take it for a formula.</p>
-      <div class="scroll mt12">
-        <table class="codebook">
-          <thead><tr><th>Event</th><th>When it is written</th></tr></thead>
-          <tbody>
-            <tr><td>task_begin</td><td>The "Begin task" press; its time is 0. The detail holds the window size and the layout.</td></tr>
-            <tr><td>screen_painted</td><td>The second animation frame after the press, by which time the browser has drawn the task screen once. It is not the moment the display showed it.</td></tr>
-            <tr><td>field_changed</td><td>Every character typed into or deleted from a field, with the text of the field at that moment.</td></tr>
-            <tr><td>invalid_entry</td><td>A press of the button on the settings screen with an invalid entry; the text of both fields and the reason.</td></tr>
-            <tr><td>summary_opened</td><td>The "Continue" press in version B, with the two values that go to the summary.</td></tr>
-            <tr><td>back_to_edit</td><td>The "Edit" press on the summary.</td></tr>
-            <tr><td>press_ignored</td><td>A press that arrived in the 0.5 s after a screen change and was not acted on, with the button it fell on.</td></tr>
-            <tr><td>tab_hidden<br>tab_visible</td><td>When the tab goes to the background, and when it comes back.</td></tr>
-            <tr><td>window_resized</td><td>When the window size has changed and settled, with the new size and layout.</td></tr>
-            <tr><td>pump_started</td><td>The first real start, with the two values on the pump. It is the last line of the log.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="block" aria-labelledby="refs-title">
-      <h2 id="refs-title">References</h2>
-      <ol class="refs">
-        <li>IEC 62366-1:2015+AMD1:2020. Medical devices – Part 1: Application of usability engineering to medical devices. <a href="https://webstore.iec.ch/publication/67220">webstore.iec.ch/publication/67220</a>. Publisher's summary only.</li>
-        <li>U.S. Food and Drug Administration. White Paper: Infusion Pump Improvement Initiative. April 2010. <a href="https://www.fda.gov/medical-devices/infusion-pumps/white-paper-infusion-pump-improvement-initiative">fda.gov</a></li>
-        <li>Thimbleby H, Cairns P. Reducing number entry errors: solving a widespread, serious problem. J R Soc Interface 2010;7(51):1429–1439. <a href="https://doi.org/10.1098/rsif.2010.0112">doi:10.1098/rsif.2010.0112</a></li>
-        <li>Wiseman S, Cairns P, Cox A. A taxonomy of number entry error. Proc. BCS-HCI 2011, 187–196. <a href="https://doi.org/10.14236/ewic/HCI2011.46">doi:10.14236/ewic/HCI2011.46</a>. Open copy: <a href="https://www-users.york.ac.uk/~pc530/pubs/Wiseman_HCI2011.pdf">york.ac.uk (PDF)</a></li>
-        <li>Wiseman S, Cox AL, Brumby DP. Designing devices with the task in mind: which numbers are really used in hospitals? Human Factors 2013;55(1):61–74. <a href="https://doi.org/10.1177/0018720812471988">doi:10.1177/0018720812471988</a></li>
-        <li>Oladimeji P, Thimbleby H, Cox A. Number entry interfaces and their effects on error detection. INTERACT 2011, LNCS 6949, 178–185. <a href="https://doi.org/10.1007/978-3-642-23768-3_15">doi:10.1007/978-3-642-23768-3_15</a></li>
-        <li>Gould SJJ, Cox AL, Brumby DP, Wickersham A. Now check your input: brief task lockouts encourage checking, longer lockouts encourage task switching. Proc. CHI 2016, 3311–3323. <a href="https://doi.org/10.1145/2858036.2858067">doi:10.1145/2858036.2858067</a></li>
-        <li>Wiseman S, Borghouts J, Grgic D, Brumby DP, Cox AL. The effect of interface type on visual error checking behavior. Proc. HFES Annual Meeting 2015;59(1):436–439. <a href="https://doi.org/10.1177/1541931215591092">doi:10.1177/1541931215591092</a>. Open copy: <a href="https://research.gold.ac.uk/17451/1/VisualChecks.pdf">research.gold.ac.uk (PDF)</a></li>
-        <li>Tu H, Oladimeji P, Wiseman S, Thimbleby H, Cairns P, Niezen G. Employing number-based graphical representations to enhance the effects of visual check on entry error detection. Interacting with Computers 2016;28(2):194–207. <a href="https://doi.org/10.1093/iwc/iwv020">doi:10.1093/iwc/iwv020</a></li>
-        <li>Lyons I, Furniss D, Blandford A, et al. Errors and discrepancies in the administration of intravenous infusions: a mixed methods multihospital observational study. BMJ Qual Saf 2018;27(11):892–901. <a href="https://doi.org/10.1136/bmjqs-2017-007476">doi:10.1136/bmjqs-2017-007476</a></li>
-        <li>Schnock KO, Dykes PC, Albert J, et al. The frequency of intravenous medication administration errors related to smart infusion pumps: a multihospital observational study. BMJ Qual Saf 2017;26(2):131–140. <a href="https://doi.org/10.1136/bmjqs-2015-004465">doi:10.1136/bmjqs-2015-004465</a>. Abstract only.</li>
-        <li>White RE, Trbovich PL, Easty AC, Savage P, Trip K, Hyland S. Checking it twice: an evaluation of checklists for detecting medication errors at the bedside using a chemotherapy model. Qual Saf Health Care 2010;19(6):562–567. <a href="https://doi.org/10.1136/qshc.2009.032862">doi:10.1136/qshc.2009.032862</a>. Correction: BMJ Qual Saf 2011;20(5):396.</li>
-        <li>Trbovich PL, Pinkney S, Cafazzo JA, Easty AC. The impact of traditional and smart pump infusion technology on nurse medication administration performance in a simulated inpatient unit. Qual Saf Health Care 2010;19(5):430–434. <a href="https://doi.org/10.1136/qshc.2009.032839">doi:10.1136/qshc.2009.032839</a></li>
-        <li>U.S. Food and Drug Administration. Applying Human Factors and Usability Engineering to Medical Devices: Guidance for Industry and Food and Drug Administration Staff. First issued 3 February 2016; edition read: 3 August 2026. <a href="https://www.fda.gov/regulatory-information/search-fda-guidance-documents/applying-human-factors-and-usability-engineering-medical-devices">fda.gov</a></li>
-        <li>Medical Device Coordination Group. MDCG 2021-24 Rev.1: Guidance on classification of medical devices. April 2026. <a href="https://health.ec.europa.eu/document/download/cbb19821-a517-4e13-bf87-fdc6ddd1782e_en">health.ec.europa.eu</a></li>
-        <li>21 CFR 880.5725, Infusion pump; FDA product code FRN, Class II. <a href="https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpcd/classification.cfm?ID=FRN">accessdata.fda.gov</a>. Implanted programmable infusion pump: product code LKK, Class III, premarket approval. <a href="https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpcd/classification.cfm?ID=LKK">accessdata.fda.gov</a></li>
-        <li>IEC 60601-2-24:2012. Medical electrical equipment – Part 2-24: Particular requirements for the basic safety and essential performance of infusion pumps and controllers. <a href="https://webstore.iec.ch/publication/2635">webstore.iec.ch/publication/2635</a>. Publisher's summary only.</li>
-        <li>Wan Y, Zhang Y, Zhao Y, Yu H, Liu K. A summative usability evaluation of an infusion pump through simulation-based testing with nurses: mixed approach study. JMIR Hum Factors 2026;13:e86443. <a href="https://doi.org/10.2196/86443">doi:10.2196/86443</a></li>
-        <li>U.S. Food and Drug Administration. Examples of Reported Infusion Pump Problems. Content current as of 13 December 2017. <a href="https://www.fda.gov/medical-devices/infusion-pumps/examples-reported-infusion-pump-problems">fda.gov</a></li>
-        <li>Institute for Safe Medication Practices. ISMP List of Error-Prone Abbreviations, Symbols, and Dose Designations. 2024. <a href="https://home.ecri.org/blogs/ismp-resources/list-of-error-prone-abbreviations">home.ecri.org</a></li>
-        <li>Barchard KA, Pace LA. Preventing human error: the impact of data entry methods on data accuracy and statistical results. Computers in Human Behavior 2011;27(5):1834–1839. <a href="https://doi.org/10.1016/j.chb.2011.04.004">doi:10.1016/j.chb.2011.04.004</a>. Abstract only.</li>
-      </ol>
-      <p class="small mt12">How the sources were read, last on 5 December 2026. [14] and [18] were read in full from the files supplied for this project. [2], [16] and [19] are agency pages. For [15] and [20] the rules and rows used here were read. [3] to [10], [12] and [13] were read through open copies of the full text with an automated reader, so a figure quoted from them should be checked against the paper before it is used elsewhere. For [11] and [21] only the abstract was seen, and for the paid standards [1] and [17] only the publisher's summary. Every DOI was resolved at Crossref on the same day, and none of the papers is marked there as retracted. The one correction found, to [12], changes a count and leaves the percentages as they were.</p>
-      <p class="small mt12">Software version 1.2, 5 December 2026. Typefaces: Fira Sans and Literata, SIL Open Font License.</p>
-    </section>
   </div>
+
+  <div class="paper debrief" id="debrief" hidden tabindex="-1"></div>
 </section>
 
-<!-- =====================================================================
-     PARTICIPANT: ready, task, end of task, end of session.
-     No version label, score or research question appears on these screens.
-     The texts marked data-t are written in the language of the session when it starts.
-     ===================================================================== -->
-<section class="screen stage" id="screen-ready" hidden aria-labelledby="ready-title">
-  <div class="paper notice">
-    <p class="step" id="ready-position"></p>
-    <h1 id="ready-title" tabindex="-1" data-t="readyTitle">Start when you are ready</h1>
-    <p data-t="readyText">When you press "Begin task", the task card and the pump appear.</p>
-    <p class="fine" data-t="readyFine">This is a training simulation. There is no real patient or medication.</p>
-    <button type="button" class="key go" id="begin-task" data-t="begin">Begin task</button>
-  </div>
+<div class="doc">
+<section id="setup">
+  <h2>How an infusion is set up</h2>
+  <p>A volumetric pump squeezes the line with a row of fingers and counts what it pushes forward. It does not know what is in the bag. It knows the rate it was told, the pressure above and below it, whether its door is shut and whether air passes its detector. Everything else is the nurse's job, and the order of the steps is what keeps air and the wrong dose away from the patient.</p>
+  <ol>
+    <li>Read the order and the bag label against each other: drug, amount, volume, patient.</li>
+    <li>Hang the bag, spike it and prime the line until no air is left in it.</li>
+    <li>Load the set into the pump and close the door. With the door shut the pump holds the line closed.</li>
+    <li>Connect the line to the patient and open the roller clamp.</li>
+    <li>Pick the drug in the pump's library, then enter the weight and the dose. The pump works out mL/h and checks the dose against its limits: a soft limit asks for confirmation, a hard limit refuses.</li>
+    <li>Set the volume to be infused, read the review screen against the order, and only then press Start.</li>
+    <li>Afterwards watch the patient and the drip chamber. The display shows what the pump believes.</li>
+  </ol>
+  <p>The simulated pump follows this order. Skip a step and it answers the way a real one would: an unprimed line gives an air alarm, a closed clamp gives a downstream occlusion, an open door stops the infusion.</p>
 </section>
 
-<section class="screen" id="screen-task" hidden aria-labelledby="task-title">
-  <h1 class="sr" id="task-title" tabindex="-1" data-t="taskTitle">Task</h1>
-  <div class="bench">
-    <aside class="paper card" aria-labelledby="card-title">
-      <h2 class="card-head" id="card-title" data-t="cardTitle">Task card</h2>
-      <p class="card-instr" data-t="cardInstruction">Set the pump to the values on the task card and start it.</p>
-      <dl>
-        <div class="pair"><dt data-t="rate">Flow rate</dt><dd><span class="num" id="card-rate">120</span><span class="unit" data-t="rateUnit">mL/h</span></dd></div>
-        <div class="pair"><dt data-t="volume">Volume to be infused</dt><dd><span class="num" id="card-volume">240</span><span class="unit" data-t="volumeUnit">mL</span></dd></div>
-      </dl>
-    </aside>
-
-    <div class="pump" id="task-pump" role="group" aria-labelledby="pump-name">
-      <div class="bezel"><div class="display">
-
-        <div id="view-settings">
-          <h2 class="view-title" id="settings-title" tabindex="-1" data-t="settingsTitle">Settings</h2>
-          <div class="rows">
-            <div class="row">
-              <label class="row-label" for="rate-input" data-t="rate">Flow rate</label>
-              <div class="row-value"><input class="entry num" id="rate-input" type="text" inputmode="decimal" maxlength="6" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="rate-unit rate-error"><span class="unit" id="rate-unit" data-t="rateUnit">mL/h</span></div>
-              <p class="row-error" id="rate-error" aria-live="polite"></p>
-            </div>
-            <div class="row">
-              <label class="row-label" for="volume-input" data-t="volume">Volume to be infused</label>
-              <div class="row-value"><input class="entry num" id="volume-input" type="text" inputmode="decimal" maxlength="6" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="volume-unit volume-error"><span class="unit" id="volume-unit" data-t="volumeUnit">mL</span></div>
-              <p class="row-error" id="volume-error" aria-live="polite"></p>
-            </div>
-          </div>
-          <div class="actions"><span></span><button type="button" class="key go" id="settings-primary">Start</button></div>
-        </div>
-
-        <div id="view-summary" hidden>
-          <h2 class="view-title" id="summary-title" tabindex="-1" data-t="summaryTitle">Summary</h2>
-          <dl class="rows">
-            <div class="row"><dt class="row-label" data-t="rate">Flow rate</dt><dd class="row-value"><span class="readout num" id="summary-rate"></span><span class="unit" data-t="rateUnit">mL/h</span></dd></div>
-            <div class="row"><dt class="row-label" data-t="volume">Volume to be infused</dt><dd class="row-value"><span class="readout num" id="summary-volume"></span><span class="unit" data-t="volumeUnit">mL</span></dd></div>
-          </dl>
-          <div class="actions"><button type="button" class="key" id="summary-edit" data-t="edit">Edit</button><button type="button" class="key go" id="summary-start" data-t="start">Start</button></div>
-        </div>
-
-      </div></div>
-      <div class="pump-chin"><span><span class="lamp"></span><span data-t="standby">Standby</span></span><span class="plate" id="pump-name">Yelkovan <span data-t="plate">fictional training pump</span></span></div>
-    </div>
-  </div>
+<section id="reports">
+  <h2>Reported problems behind the events</h2>
+  <p>The FDA counted about 56,000 adverse event reports for infusion pumps between 2005 and 2009 and 87 recalls, and named software defects, user interface problems and mechanical or electrical failures as the most common causes [2]. Its list of examples [1] is the source of the device faults in the scenarios. The third column gives the number of MAUDE reports for product code FRN (infusion pump) that carry the matching device problem code, as returned by openFDA with data last updated on 25 November 2026 [3].</p>
+  <div class="scroll"><table>
+    <thead><tr><th>In the simulator</th><th>FDA example [1]</th><th>MAUDE problem code and reports [3]</th></tr></thead>
+    <tbody>
+      <tr><td>A decimal key that misses a press, a key that registers twice</td><td>Software: key bounce, one press recorded as several, so that 10 mL/h becomes 100 mL/h</td><td>No single code</td></tr>
+      <tr><td>A weight screen that opens in pounds</td><td>User interface: the screen does not make the unit clear, pounds or kilograms</td><td>No single code</td></tr>
+      <tr><td>System error 351</td><td>Software: an error message that takes the pump out of use with no identifiable cause</td><td>Computer software problem, 11,116</td></tr>
+      <tr><td>An air alarm with no air in the line</td><td>Alarm errors: an alarm when the condition is absent</td><td>False alarm, 13,030. Device sensing problem, 71,011</td></tr>
+      <tr><td>A blocked line with no alarm while the display keeps counting</td><td>Alarm errors: no alarm for a critical problem such as an occlusion</td><td>Device alarm system, 53,436. Insufficient flow or under infusion, 15,269. Failure to deliver, 13,836</td></tr>
+      <tr><td>Free flow through an open door</td><td>Broken components</td><td>Excess flow or over-infusion, 21,887</td></tr>
+      <tr><td>A door latch that no longer holds</td><td>Broken components</td><td>Crack, 738,023. Break, 156,656</td></tr>
+      <tr><td>A battery that empties early</td><td>Battery failures</td><td>Battery problem, 21,486. Premature discharge of battery, 11,559</td></tr>
+      <tr><td>A leak at the cannula</td><td>Not on the list</td><td>Fluid or blood leak, 11,365</td></tr>
+    </tbody>
+  </table></div>
+  <p>These are counts of reports, not rates. One report can carry several codes, nobody knows how many pumps were in use, and a report does not establish that the device caused the event. The kinked line, the dry drip chamber and the finished volume are different: there the pump works as designed, and the point is what the nurse does next. IEC 60601-2-24 has manufacturers test the occlusion alarm threshold and the bolus that leaves the line when an occlusion is released [13].</p>
+  <p>The remaining scenarios are use errors, not device faults: a bag with the wrong concentration, a pump found at ten times the order at handover, a feed that stops while the insulin runs on. An observational study in English hospitals found an error in 11.5% of the infusions it looked at [15], and a missed decimal point is the textbook route to a tenfold dose [14].</p>
 </section>
 
-<section class="screen stage" id="screen-done" hidden aria-labelledby="done-title">
-  <div class="paper notice">
-    <h1 id="done-title" tabindex="-1" data-t="doneTitle">Task complete</h1>
-    <button type="button" class="key go" id="next-task" data-t="nextTask">Go to the next task</button>
-  </div>
+<section id="model">
+  <h2>Patient and pump model</h2>
+  <p>Each drug has its own small model. What comes from a paper is cited. What had to be chosen to close the loop from drug to bedside sign is marked as assumed, and those parts decide how fast and how far the numbers on the monitor move.</p>
+
+  <h3>Noradrenaline</h3>
+  <p>One compartment, as in the population analysis of 23 septic shock and trauma patients by Beloeil and colleagues [4]. Clearance falls with severity: 3 L/min and a half-life of 2 min at SAPS II 20, 0.9 L/min and 6.8 min at SAPS II 60, which both correspond to a volume of about 8.7 L. Between those two points the page interpolates on 1/SAPS II.</p>
+  <p class="eq">dC/dt = R/V - (CL/V) C &nbsp;&nbsp; MAP = 50 + 50 C / (6/s + C) mmHg</p>
+  <p>The pressure response is assumed: an Emax curve set so that 0.1 µg/kg/min brings a 70 kg patient in shock from 50 to about 72 mmHg. The factor s is 1 at the start and changes when a scenario makes the patient sicker or better. The orders aim for the 65 mmHg that the Surviving Sepsis Campaign recommends as the initial target [5].</p>
+
+  <h3>Heparin</h3>
+  <p>One compartment with a half-life of 60 min, the value reported after a bolus of 100 units/kg [7]. The real half-life depends on the dose (about 30 min after 25 units/kg, 150 min after 400 units/kg) and the model keeps one value. The volume is 70 mL/kg, about the blood volume (assumed).</p>
+  <p class="eq">aPTT = 30 exp(1.87 s C) seconds, C in units/mL, reported up to 150 s</p>
+  <p>The constant 1.87 is fitted so that Raschke's starting dose of 18 units/kg/h settles at 2.0 times control, inside his target of 1.5 to 2.3 [6]. The nomogram on the order sheet is his. The laboratory takes 45 min to return a result (assumed).</p>
+
+  <h3>Insulin and glucose</h3>
+  <p>The ICING model of Lin and colleagues, with its population values [8]: glucose G, interstitial insulin Q and plasma insulin I.</p>
+  <p class="eq">dG/dt = -pG G - SI G Q/(1 + aG Q) + (P + EGP - CNS)/VG<br>dQ/dt = nI (I - Q) - nC Q/(1 + aG Q)<br>dI/dt = -nK I - nL I/(1 + aI I) - nI (I - Q) + u/VI</p>
+  <p>pG 0.006 /min, aG 0.0154 L/mU, EGP 1.16 mmol/min, CNS 0.3 mmol/min, VG 13.3 L, VI 3.15 L, aI 0.0017 L/mU, nI and nC 0.003 /min, nK 0.0542 /min, nL 0.1578 /min. Insulin sensitivity SI is 0.0003 L/mU/min, inside the range the authors report. Assumed: enteral feed P of 0.5 mmol/min (about 130 g of glucose a day) and a constant 14 mU/min of the patient's own insulin. The orders use the upper bound of 10 mmol/L from the conventional arm of NICE-SUGAR, and its definition of severe hypoglycaemia, 2.2 mmol/L or less [9]. The adjustment scale on the order sheet was written for this exercise.</p>
+
+  <h3>Morphine</h3>
+  <p>One compartment inside the ranges on the label: clearance 1.05 L/kg/h (label 0.9 to 1.2) and volume 3 L/kg (label 1.0 to 4.7), which gives the label's half-life of about 2 h [10]. Breathing follows an effect site that lags the plasma with a half-time of 3.8 h, and 28 nmol/L (8 µg/L) there depresses ventilation by 25% [11].</p>
+  <p class="eq">dCe/dt = ke0 (C - Ce) &nbsp;&nbsp; depression = Ce / (24 + Ce) &nbsp;&nbsp; breaths = 18 (1 - 0.7 depression) per minute</p>
+  <p>Assumed: the step from depressed ventilation to breaths per minute, the fall in saturation below 10 breaths per minute, and a pain score that follows the plasma level, halved at 15 µg/L. The slow effect site for breathing is why a tenfold rate looks harmless for the first hours while the pain is already gone. The label puts the maximum effect on the brain about 30 min after an intravenous dose [10], so real breathing may slow sooner than it does here.</p>
+
+  <h3>Pump</h3>
+  <p>The pump delivers the programmed rate while the path is open, and raises an alarm for an open door, a missing set, an empty bag, air, and pressure building against a closed clamp or a kink. Assumed values: 0.5 mL stored in the line before the occlusion alarm, 1,200 mL/h in free flow, 15 mL to prime a set, 20 drops per mL in the chamber, four hours on a full battery.</p>
 </section>
 
-<section class="screen stage" id="screen-end" hidden aria-labelledby="end-title">
-  <div class="paper notice">
-    <h1 id="end-title" tabindex="-1" data-t="doneTitle">Task complete</h1>
-    <p data-t="endText">Both tasks are finished, thank you. Please let the researcher know.</p>
-    <button type="button" class="key" id="open-results" data-t="researcher">Researcher screen</button>
-  </div>
+<section id="selftest">
+  <h2>Model check</h2>
+  <p>The table is computed in your browser by the same code that runs the scenarios. Each row compares the model with the published value it claims to follow, or with a conservation rule.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Check</th><th>Model</th><th>Expected</th><th>Source</th><th>Result</th></tr></thead>
+    <tbody id="selfRows"></tbody>
+  </table></div>
 </section>
 
-<!-- =====================================================================
-     END OF THE DEMO: tells the visitor what just happened. It never opens in a real session.
-     ===================================================================== -->
-<section class="screen stage" id="screen-reveal" hidden aria-labelledby="reveal-title">
-  <div class="paper notice reveal">
-    <h1 id="reveal-title" tabindex="-1"></h1>
-    <p id="reveal-lead"></p>
-    <ul class="facts" id="reveal-facts"></ul>
-    <p id="reveal-context"></p>
-    <div class="start-row">
-      <button type="button" class="key go" id="reveal-again">Try the other version</button>
-      <button type="button" class="key" id="reveal-home">Back to the main page</button>
-    </div>
-  </div>
+<section id="limits">
+  <h2>Limits</h2>
+  <ul>
+    <li>One compartment per drug and one typical patient. Real patients differ several-fold, and none of the models was fitted to patient data for this page.</li>
+    <li>The links from drug level to bedside signs are assumed wherever the section above says so. The direction is right. The size and the timing are illustrative.</li>
+    <li>The glucose model saturates. With the feed running it cannot fall far below 4 mmol/L however much insulin is given, so it understates hypoglycaemia after a large overdose.</li>
+    <li>Naloxone, protamine, fluids and second vasopressors are not modelled. Olofsen and colleagues give a model of naloxone reversal for anyone who wants to add it [12]. The doctor's advice is scripted.</li>
+    <li>The pump is a generic design and copies no product. Its limits, alarm texts and timings are invented. Volumetric infusion pumps are class IIb devices under Rule 12 of the EU regulation and Class II in the United States [16].</li>
+    <li>The MAUDE counts depend on how reporters code a problem and cannot be read as failure rates.</li>
+    <li>Sound is left out. A real pump is heard before it is seen.</li>
+  </ul>
 </section>
 
-<!-- =====================================================================
-     RESEARCHER: session results and the interview
-     ===================================================================== -->
-<section class="screen" id="screen-results" hidden aria-labelledby="results-title">
-  <div class="page">
-    <header class="masthead">
-      <h1 id="results-title" tabindex="-1">Session results</h1>
-      <p class="standfirst" id="results-lead"></p>
-    </header>
-    <div class="banner" id="results-banner" hidden>This browser does not allow persistent storage. The rows of this session are lost when the page closes, so download the CSV now.</div>
-
-    <section class="block" aria-labelledby="rows-title">
-      <h2 id="rows-title">Task rows</h2>
-      <div class="scroll"><table class="data" id="results-table"></table></div>
-      <h3>Additional measures</h3>
-      <div class="scroll"><table class="data" id="extras-table"></table></div>
-    </section>
-
-    <section class="block debrief" aria-labelledby="debrief-title">
-      <h2 id="debrief-title">Interview</h2>
-      <p>Ask the questions after the tasks, without showing this screen to the participant. Listen without judging and do not lead. The aim is to hear from the participant why an error happened.</p>
-      <ol id="debrief-questions"></ol>
-      <h3>About what was recorded in this session</h3>
-      <div id="debrief-prompts"></div>
-      <h3>Coding</h3>
-      <p class="small">Did the participant say, in their own words, that the value on the pump was different from the card?</p>
-      <div id="debrief-coding"></div>
-    </section>
-
-    <section class="block" aria-labelledby="export-title">
-      <h2 id="export-title">Export</h2>
-      <div class="export mt0" id="results-export"></div>
-      <div class="start-row mt16">
-        <button type="button" class="btn go big" id="new-session">New session</button>
-        <p class="note" id="results-storage"></p>
-      </div>
-    </section>
-  </div>
+<section id="refs">
+  <h2>References</h2>
+  <p>Sources marked with an asterisk were read as an abstract, a label section or a summary, not in full.</p>
+  <ol class="refs">
+    <li>U.S. Food and Drug Administration. Examples of reported infusion pump problems. Content current as of 13 December 2017. <a href="https://www.fda.gov/medical-devices/infusion-pumps/examples-reported-infusion-pump-problems">fda.gov</a></li>
+    <li>U.S. Food and Drug Administration. White paper: infusion pump improvement initiative. April 2010. <a href="https://www.fda.gov/medical-devices/infusion-pumps/white-paper-infusion-pump-improvement-initiative">fda.gov</a></li>
+    <li>openFDA. Device adverse event reports (MAUDE), product code FRN, counted by device problem. Data last updated 25 November 2026. <a href="https://api.fda.gov/device/event.json?search=device.device_report_product_code:FRN&amp;count=product_problems.exact&amp;limit=40">api.fda.gov</a></li>
+    <li>Beloeil H, Mazoit JX, Benhamou D, Duranteau J. Norepinephrine kinetics and dynamics in septic shock and trauma patients. Br J Anaesth 2005;95(6):782-788. <a href="https://doi.org/10.1093/bja/aei259">doi:10.1093/bja/aei259</a> *</li>
+    <li>Evans L, Rhodes A, Alhazzani W, et al. Surviving Sepsis Campaign: international guidelines for management of sepsis and septic shock 2021. Crit Care Med 2021;49(11):e1063-e1143. <a href="https://doi.org/10.1097/CCM.0000000000005337">doi:10.1097/CCM.0000000000005337</a> *</li>
+    <li>Raschke RA, Reilly BM, Guidry JR, Fontana JR, Srinivas S. The weight-based heparin dosing nomogram compared with a standard care nomogram. Ann Intern Med 1993;119(9):874-881. <a href="https://doi.org/10.7326/0003-4819-119-9-199311010-00002">doi:10.7326/0003-4819-119-9-199311010-00002</a> *</li>
+    <li>Hirsh J, Warkentin TE, Shaughnessy SG, et al. Heparin and low-molecular-weight heparin: mechanisms of action, pharmacokinetics, dosing, monitoring, efficacy, and safety. Chest 2001;119(1 Suppl):64S-94S. <a href="https://doi.org/10.1378/chest.119.1_suppl.64S">doi:10.1378/chest.119.1_suppl.64S</a> *</li>
+    <li>Lin J, Razak NN, Pretty CG, et al. A physiological Intensive Control Insulin-Nutrition-Glucose (ICING) model validated in critically ill patients. Comput Methods Programs Biomed 2011;102(2):192-205. <a href="https://doi.org/10.1016/j.cmpb.2010.12.008">doi:10.1016/j.cmpb.2010.12.008</a> *</li>
+    <li>NICE-SUGAR Study Investigators. Intensive versus conventional glucose control in critically ill patients. N Engl J Med 2009;360(13):1283-1297. <a href="https://doi.org/10.1056/NEJMoa0810625">doi:10.1056/NEJMoa0810625</a> *</li>
+    <li>Hospira, Inc. Morphine sulfate injection, prescribing information, sections 5.2 and 12.3. <a href="https://labeling.pfizer.com/ShowLabeling.aspx?id=4539">labeling.pfizer.com</a> *</li>
+    <li>Romberg R, Olofsen E, Sarton E, Teppema L, Dahan A. Pharmacodynamic effect of morphine-6-glucuronide versus morphine on hypoxic and hypercapnic breathing in healthy volunteers. Anesthesiology 2003;99(4):788-798. <a href="https://doi.org/10.1097/00000542-200310000-00008">doi:10.1097/00000542-200310000-00008</a> *</li>
+    <li>Olofsen E, van Dorp E, Teppema L, et al. Naloxone reversal of morphine- and morphine-6-glucuronide-induced respiratory depression in healthy volunteers. Anesthesiology 2010;112(6):1417-1427. <a href="https://doi.org/10.1097/ALN.0b013e3181d5e29d">doi:10.1097/ALN.0b013e3181d5e29d</a> *</li>
+    <li>IEC 60601-2-24:2012. Medical electrical equipment, part 2-24: particular requirements for the basic safety and essential performance of infusion pumps and controllers. *</li>
+    <li>Thimbleby H, Cairns P. Reducing number entry errors: solving a widespread, serious problem. J R Soc Interface 2010;7(51):1429-1439. <a href="https://doi.org/10.1098/rsif.2010.0112">doi:10.1098/rsif.2010.0112</a></li>
+    <li>Lyons I, Furniss D, Blandford A, et al. Errors and discrepancies in the administration of intravenous infusions: a mixed methods multihospital observational study. BMJ Qual Saf 2018;27(11):892-901. <a href="https://doi.org/10.1136/bmjqs-2017-007476">doi:10.1136/bmjqs-2017-007476</a></li>
+    <li>21 CFR 880.5725, Infusion pump. Medical Device Coordination Group, MDCG 2021-24, guidance on classification of medical devices.</li>
+  </ol>
 </section>
-
+</div>
 </main>
-<footer class="foot" id="foot">Training simulation</footer>
+
+<footer class="foot"><span>Simplified model for educational and portfolio purposes.</span><span>Version 2.0, December 2026</span></footer>
 </div>

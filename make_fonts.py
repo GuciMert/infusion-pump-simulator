@@ -1,6 +1,6 @@
-"""Subset Fira Sans and Literata to the glyphs a Turkish UI needs and emit src/fonts.css
-with the fonts inlined as data: URIs, so the page renders identically on every pilot machine
-and never swaps fonts in the middle of a task."""
+"""Subset Fira Sans and Literata to the glyphs the page uses and emit src/fonts.css with the fonts
+inlined as data: URIs, so the page is one self-contained file. Needs fontTools and the two
+@fontsource packages listed in fonts/package.json (npm install inside fonts/)."""
 import base64, io, pathlib
 from fontTools import subset
 from fontTools.ttLib import TTFont
@@ -10,7 +10,7 @@ SRC = ROOT / "fonts/node_modules/@fontsource"
 
 LATIN = (
     list(range(0x20, 0x7F))
-    + [0xA0, 0xB1, 0xB7, 0xD7]
+    + [0xA0, 0xB0, 0xB1, 0xB5, 0xB7, 0xD7, 0xE9, 0x2264, 0x2265]  # nbsp ° ± µ · × é ≤ ≥
     + [0xC2, 0xC7, 0xCE, 0xD6, 0xDB, 0xDC, 0xE2, 0xE7, 0xEE, 0xF6, 0xFB, 0xFC]  # Â Ç Î Ö Û Ü â ç î ö û ü
     + [0x131, 0x2013, 0x2018, 0x2019, 0x201C, 0x201D, 0x2026, 0x2212]
 )

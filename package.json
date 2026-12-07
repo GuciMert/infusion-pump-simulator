@@ -1,14 +1,12 @@
 {
   "name": "infusion-pump-simulator",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "A fictional infusion pump in the browser, built for a usability pilot that compares a direct start with a summary before the start.",
+  "description": "A bedside simulator of a volumetric infusion pump: four high-alert drugs, published patient models and the pump problems reported to the FDA.",
   "scripts": {
     "build": "python3 build.py",
-    "test": "node tests/e2e.js",
-    "test:timing": "node tests/timing.js",
-    "shots": "node tests/shots.js",
-    "validate": "sh tests/validate.sh"
+    "test": "node tests/model.test.js && node tests/e2e.js",
+    "shots": "SHOTS=1 node tests/e2e.js"
   },
   "devDependencies": {
     "playwright": "^1.63.0"
