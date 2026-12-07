@@ -29,6 +29,7 @@
   --paper:#FFFEFB; --hover:#EEF0EA; --enamel-a:#C6DCCF; --enamel-b:#B4CEC0; --enamel-edge:#8CAB9A; --bezel:#1D2420; --lcd:#F6F8F2; --lcd-rule:#D3DACF;
   --go:#14694A; --go-down:#0D4D36; --bad:#B3261E; --wash-bad:#FBECEA; --wash-good:#E4F1E9; --warn:#7A5200; --wash-warn:#FAF2DD;
   --fluid:#9CC3DE; --skin:#E3BFA3; --blanket:#C9D4DC;
+  --lamp-run:#2FA36B; --lamp-adv:#D49A1A; --lamp-off:#6C7872;
   --m-hr:#7BE0A0; --m-map:#FF9A8F; --m-spo2:#86D3F7; --m-rr:#F4D06F; --m-dim:#9DB0A6;
   --sans:"Fira Sans","Segoe UI","Helvetica Neue",Arial,sans-serif;
   --serif:"Literata",Georgia,"Times New Roman",serif;
@@ -60,7 +61,9 @@ a{color:var(--go)}
 .contents a:hover{text-decoration-color:var(--ink)}
 
 /* ---------- controls ---------- */
+.act,.k,.speed button{transition:background-color .12s ease-out,border-color .12s ease-out}
 .act{min-height:40px;padding:4px 12px;border-radius:8px;border:1.5px solid var(--rule);background:var(--paper);font-weight:500;font-size:15px;line-height:1.25;text-align:left}
+.act:active:not(:disabled){background:var(--wall-deep)}
 .act:hover:not(:disabled){background:var(--hover);border-color:var(--ink-3)}
 .act.strong{border-color:var(--ink-2)}
 .act.go{background:var(--go);border-color:var(--go);color:#fff}
@@ -80,7 +83,7 @@ a{color:var(--go)}
 .surprise{margin-top:16px}
 
 /* ---------- the run bar ---------- */
-.bar{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 12px;border-radius:8px;background:var(--wall-deep)}
+.bar{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:4px 4px 4px 16px;border-radius:12px;background:var(--wall-deep)}
 .bar .what{font-weight:600}
 .bar .clock{font:600 20px/1 var(--sans);font-variant-numeric:tabular-nums}
 .bar .left{font-size:14px;color:var(--ink-2)}
@@ -110,9 +113,11 @@ a{color:var(--go)}
 .scene .lumen{fill:none;stroke:var(--fluid);stroke-width:2;stroke-linecap:round}
 .scene .flow{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-dasharray:3 13;opacity:.9}
 .scene .lampdot.alarm{fill:var(--bad);animation:blink .6s steps(2,jump-none) infinite}
-.scene .lampdot.run{fill:#2FA36B} .scene .lampdot.adv{fill:#D49A1A} .scene .lampdot.off{fill:#6C7872}
+.scene .lampdot.run{fill:var(--lamp-run)} .scene .lampdot.adv{fill:var(--lamp-adv)} .scene .lampdot.off{fill:var(--lamp-off)}
 
+.says{display:none;font-size:15px}
 .under{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.aside{display:grid;gap:16px;min-width:0}
 .card{padding:16px 20px}
 .card .who{font-size:13px;color:var(--ink-3)}
 .card h3{font-size:18px;margin-top:2px}
@@ -155,10 +160,10 @@ a{color:var(--go)}
 .k.wide{grid-column:span 2}
 .k.go{background:var(--go);border-color:var(--go);color:#fff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.22)}
 .k.go:hover{background:var(--go-down)}
-.k.stop{background:#F3E3E1;border-color:var(--bad);color:var(--bad)}
+.k.stop{background:var(--wash-bad);border-color:var(--bad);color:var(--bad)}
 .chin{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 8px 0;font-size:14px;color:var(--ink-2)}
-.lamp{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;background:#6C7872;box-shadow:inset 0 0 0 1.5px rgba(23,32,28,.28);vertical-align:-1px}
-.lamp.run{background:#2FA36B} .lamp.adv{background:#D49A1A}
+.lamp{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;background:var(--lamp-off);box-shadow:inset 0 0 0 1.5px rgba(23,32,28,.28);vertical-align:-1px}
+.lamp.run{background:var(--lamp-run)} .lamp.adv{background:var(--lamp-adv)}
 .lamp.alarm{background:var(--bad);animation:blink .6s steps(2,jump-none) infinite}
 
 /* ---------- paper: order, checklist, notes, debrief ---------- */
@@ -177,7 +182,7 @@ th{font-weight:600;color:var(--ink-2)}
 .steps li.done::before{background:var(--go);border-color:var(--go)}
 .notes{padding:12px 20px 16px}
 .notes h3{font-size:13px;color:var(--ink-3)}
-.notes ol{list-style:none;padding:0;margin-top:4px;display:grid;gap:2px;font-size:14px;max-height:168px;overflow:auto}
+.notes ol{list-style:none;padding:0;margin-top:4px;display:grid;gap:4px;font-size:14px;max-height:240px;overflow:auto}
 .notes li{display:grid;grid-template-columns:48px 1fr;gap:8px}
 .notes time{color:var(--ink-3);font-variant-numeric:tabular-nums}
 .debrief{margin-top:16px;padding:24px 28px}
@@ -209,8 +214,9 @@ th{font-weight:600;color:var(--ink-2)}
 .foot{margin-top:40px;padding-top:12px;border-top:1px solid var(--rule);font-size:13px;color:var(--ink-3);display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between}
 
 @media (max-width:1040px){
-  .stage{grid-template-columns:minmax(0,1fr)}
-  .col.right{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
+  .stage{grid-template-columns:minmax(0,1fr);gap:16px}
+  .col{display:contents}
+  .monitor{order:1} .scene{order:2} .says{order:3} .pump{order:4;width:100%;max-width:420px;justify-self:center} .under{order:5} #order{order:6} #check{order:7}
 }
 @media (max-width:640px){
   .wrap{padding:24px 16px}
@@ -219,6 +225,8 @@ th{font-weight:600;color:var(--ink-2)}
   .monitor{grid-template-columns:repeat(2,minmax(0,1fr))}
   .vital.labv{grid-column:1/-1}
   .marks li{grid-template-columns:1fr;gap:2px}
+  .says:not(:empty){display:block}
+  .scene .tiny,.scene #bubble{display:none}   /* too small to read at this width: the words go under the picture */
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -232,7 +240,7 @@ th{font-weight:600;color:var(--ink-2)}
 <header class="head">
   <h1>Infusion pump bedside simulator</h1>
   <p class="lead">One volumetric pump, one adult intensive care patient, four high-alert drugs. You are the nurse. Set the pump up, start the infusion and deal with what goes wrong. The patient responds through published pharmacokinetic models, and the faults are the kinds of problem that reach the FDA in adverse event reports.</p>
-  <p class="ribbon">A mathematical model of an idealised pump and patient, not a basis for clinical decisions.</p>
+  <p class="ribbon">A mathematical model of an idealised pump and patient, not a basis for clinical decisions</p>
   <nav class="contents" aria-label="Contents">
     <span>On this page</span>
     <a href="#shift">The shift</a>
@@ -295,6 +303,7 @@ th{font-weight:600;color:var(--ink-2)}
           <path id="cableOut" class="ol" fill="none" d="M678 284 C 692 300, 684 350, 672 368" hidden/>
 
           <!-- bed -->
+          <g class="tiny"><rect x="34" y="164" width="64" height="26" rx="4" fill="#fff" class="ol"/><text id="bedNo" x="66" y="182" font-size="13" font-weight="600" text-anchor="middle"></text></g>
           <rect x="22" y="206" width="10" height="156" rx="3" fill="#8A958D" class="ol"/>
           <rect x="458" y="262" width="8" height="100" rx="3" fill="#8A958D" class="ol"/>
           <path d="M48 308 V362 M446 308 V362" class="ol"/>
@@ -333,9 +342,9 @@ th{font-weight:600;color:var(--ink-2)}
             <clipPath id="bagClip"><rect x="532" y="42" width="72" height="92" rx="8"/></clipPath>
             <rect id="bagFluid" x="532" y="42" width="72" height="92" fill="#9CC3DE" clip-path="url(#bagClip)"/>
             <rect x="535" y="58" width="66" height="42" rx="2" fill="#fff" stroke="#17201C" stroke-width="1"/>
-            <text id="bagL1" x="568" y="73" font-size="9" font-weight="600" text-anchor="middle"></text>
-            <text id="bagL2" x="568" y="84" font-size="8" text-anchor="middle"></text>
-            <text id="bagL3" x="568" y="94" font-size="8" text-anchor="middle"></text>
+            <text id="bagL1" class="tiny" x="568" y="73" font-size="9" font-weight="600" text-anchor="middle"></text>
+            <text id="bagL2" class="tiny" x="568" y="84" font-size="8" text-anchor="middle"></text>
+            <text id="bagL3" class="tiny" x="568" y="94" font-size="8" text-anchor="middle"></text>
             <path d="M568 136 v6" class="ol"/>
             <rect x="561" y="142" width="14" height="32" rx="5" fill="#F7FAFB" class="ol"/>
             <rect id="pool" x="562.5" y="162" width="11" height="10.5" rx="3" fill="#9CC3DE"/>
@@ -346,7 +355,7 @@ th{font-weight:600;color:var(--ink-2)}
             <g id="airB" fill="#fff" stroke="#17201C" stroke-width="1" hidden><circle cx="568" cy="179" r="2.4"/><circle cx="568" cy="203" r="2"/><circle cx="568" cy="209" r="2.4"/></g>
             <rect x="557" y="184" width="22" height="14" rx="3" fill="#fff" class="ol"/>
             <circle id="wheel" cx="568" cy="191" r="4.5" fill="#17201C"/>
-            <text id="clampT" x="552" y="195" font-size="9" text-anchor="end">clamp closed</text>
+            <text id="clampT" class="tiny" x="551" y="195" font-size="11" text-anchor="end">clamp closed</text>
           </g>
 
           <!-- pump on the stand -->
@@ -358,8 +367,8 @@ th{font-weight:600;color:var(--ink-2)}
             <path d="M536 224 l-24 10 v60 l24 -4 z" fill="#A9C5B5" class="ol"/>
           </g>
           <rect x="608" y="226" width="68" height="34" rx="3" fill="#F6F8F2" stroke="#17201C" stroke-width="1"/>
-          <text id="miniA" x="642" y="241" font-size="11" font-weight="600" text-anchor="middle"></text>
-          <text id="miniB" x="642" y="254" font-size="9" text-anchor="middle"></text>
+          <text id="miniA" x="642" y="242" font-size="12" font-weight="600" text-anchor="middle"></text>
+          <text id="miniB" class="tiny" x="642" y="255" font-size="10" text-anchor="middle"></text>
           <circle id="sLamp" class="lampdot off" cx="668" cy="280" r="5" stroke="#17201C" stroke-width="1"/>
 
           <!-- downstream line -->
@@ -379,11 +388,14 @@ th{font-weight:600;color:var(--ink-2)}
           </g>
         </svg>
 
+        <p class="says" id="says"></p>
         <div class="under">
-          <div class="paper card" id="card" aria-live="polite"></div>
+          <div class="aside">
+            <div class="paper card" id="card" aria-live="polite"></div>
+            <div class="paper notes"><h3>Notes</h3><ol id="notes"></ol></div>
+          </div>
           <div class="hands" id="hands" aria-label="What you can do"></div>
         </div>
-        <div class="paper notes"><h3>Notes</h3><ol id="notes"></ol></div>
       </div>
 
       <div class="col right">
@@ -519,7 +531,7 @@ th{font-weight:600;color:var(--ink-2)}
 </div>
 </main>
 
-<footer class="foot"><span>Simplified model for educational and portfolio purposes.</span><span>Version 2.0, December 2026</span></footer>
+<footer class="foot"><span>Simplified model for educational and portfolio purposes</span><span>Version 2.0.1, December 2026</span></footer>
 </div>
 <script>
 /* Infusion pump and patient model. Pure functions, no DOM: the page and the Node tests both load this file.
@@ -807,7 +819,7 @@ th{font-weight:600;color:var(--ink-2)}
     card("Handover", sc.bed + ": " + sc.who, [sc.brief, sc.mode === "run" ? "The clock is already running." : "The clock starts when you first press Start on the pump. The list under the order sheet shows the steps."]);
     note(sc.mode === "run" ? "Shift started. Infusion running." : "Shift started. Nothing is set up yet.");
     show("picker", false); show("debrief", false); show("run", true);
-    $("barWhat").textContent = sc.bed + ", " + d.label.toLowerCase();
+    $("barWhat").textContent = sc.bed + ", " + d.label.toLowerCase(); $("bedNo").textContent = sc.bed;
     $("order").innerHTML = orderHtml();
     const lab = sc.bagLabel || u.bag; $("bagL1").textContent = lab[0]; $("bagL2").textContent = lab[1]; $("bagL3").textContent = lab[2];
     const c = $("trace").getContext("2d"); c.fillStyle = "#1D2420"; c.fillRect(0, 0, 900, 112);
@@ -822,9 +834,9 @@ th{font-weight:600;color:var(--ink-2)}
     if (k === "heparin") h += "<p>Heparin 25,000 units in 250 mL sodium chloride 0.9% (100 units/mL).</p><p>Bolus 80 units/kg given. Infuse <b>" + sc.dose + " units/kg/h</b>. Weight " + (sc.lb ? "80 kg (176 lb)" : sc.kg + " kg") + ".</p><p>aPTT six hours after the start and six hours after every change. Adjust by the nomogram [6].</p>" +
       "<table><thead><tr><th>aPTT, s</th><th>Bolus, units/kg</th><th>Change, units/kg/h</th></tr></thead><tbody><tr><td>under 35</td><td>80</td><td>up 4</td></tr><tr><td>35 to 45</td><td>40</td><td>up 2</td></tr><tr><td>46 to 70</td><td>none</td><td>none</td></tr><tr><td>71 to 90</td><td>none</td><td>down 2</td></tr><tr><td>over 90</td><td>none, hold 1 h</td><td>down 3</td></tr></tbody></table>";
     if (k === "insulin") h += "<p>Insulin (regular) 100 units in 100 mL sodium chloride 0.9% (1 unit/mL).</p><p>Start at <b>" + sc.dose + " " + (sc.dose === 1 ? "unit" : "units") + "/h</b>.</p><p>Bedside glucose every hour. Target 6 to 10 mmol/L.</p>" +
-      "<table><thead><tr><th>Glucose, mmol/L</th><th>Do</th></tr></thead><tbody><tr><td>over 12</td><td>up 1 unit/h</td></tr><tr><td>10.1 to 12</td><td>up 0.5 unit/h</td></tr><tr><td>6 to 10</td><td>no change</td></tr><tr><td>4 to 5.9</td><td>halve the rate</td></tr><tr><td>under 4</td><td>stop, give 10 g glucose, call the doctor</td></tr></tbody></table><p class='meta'>If the feed stops, tell the doctor.</p>";
+      "<table><thead><tr><th>Glucose, mmol/L</th><th>Do</th></tr></thead><tbody><tr><td>over 12</td><td>up 1 unit/h</td></tr><tr><td>10.1 to 12</td><td>up 0.5 unit/h</td></tr><tr><td>6 to 10</td><td>no change</td></tr><tr><td>4 to 5.9</td><td>halve the rate</td></tr><tr><td>under 4</td><td>stop, give 10 g glucose, call the doctor</td></tr></tbody></table><p class='meta'>If the feed stops, tell the doctor</p>";
     if (k === "morphine") h += "<p>Morphine 100 mg in 100 mL sodium chloride 0.9% (1 mg/mL).</p><p>Infuse <b>" + sc.dose + " mg/h</b>.</p><p>Breathing and pain score every hour. Under 10 breaths per minute: stop the infusion and call the doctor.</p>";
-    return h + "</div><p class='meta'>Orders are written for this exercise.</p>";
+    return h + "</div><p class='meta'>Orders are written for this exercise</p>";
   }
 
   /* ---------- time ---------- */
@@ -893,13 +905,13 @@ th{font-weight:600;color:var(--ink-2)}
     if (S.over) return;
     if (k === "power") power();
     else if (!p.on) return;
-    else if (p.alarm && p.alarm !== "lowbatt") { if (k === "clear") clearAlarm(); else S.msg = "Press Clear to acknowledge the alarm."; }
+    else if (p.alarm && p.alarm !== "lowbatt") { if (k === "clear") clearAlarm(); else S.msg = "Press Clear to acknowledge the alarm"; }
     else if (/^[0-9.]$/.test(k)) digit(k);
     else if (k === "clear") { if (p.alarm === "lowbatt") p.alarm = null; S.entry = ""; }
     else if (k === "back") back();
     else if (k === "enter") enter();
     else if (k === "unit") S.wUnit = S.wUnit === "kg" ? "lb" : "kg";
-    else if (k === "dose" || k === "volume") { if (p.rate > 0 && (S.screen === "run" || S.screen === "paused")) { S.tit = k; S.screen = k === "dose" ? "dose" : "vtbi"; S.entry = ""; } else S.msg = p.rate > 0 ? "Finish this screen first." : "Nothing is programmed yet."; }
+    else if (k === "dose" || k === "volume") { if (p.rate > 0 && (S.screen === "run" || S.screen === "paused")) { S.tit = k; S.screen = k === "dose" ? "dose" : "vtbi"; S.entry = ""; } else S.msg = p.rate > 0 ? "Finish this screen first" : "Nothing is programmed yet"; }
     else if (k === "newprog") { p.running = false; S.tit = null; S.prog = {}; S.entry = ""; S.screen = "drug"; }
     else if (k === "start") start();
     else if (k === "stop" && p.running) { p.running = false; S.screen = "paused"; note("Pump paused."); feedActed("paused"); }
@@ -927,17 +939,17 @@ th{font-weight:600;color:var(--ink-2)}
   function enter() {
     const p = S.pump, g = S.prog, v = parseFloat(S.entry), drug = S.tit ? p.drug : g.drug;
     if (S.screen === "weight") {
-      if (!(v > 0)) { S.msg = "Enter the weight."; return; }
+      if (!(v > 0)) { S.msg = "Enter the weight"; return; }
       g.wEntry = n(v, 1) + " " + S.wUnit; g.kg = S.wUnit === "lb" ? v * 0.45359237 : v; if (S.wUnit === "lb") S.f.lbSeen = true; S.entry = ""; S.screen = "dose";
     } else if (S.screen === "dose") {
       const lim = M.limitFor(drug, v);
-      if (lim === "invalid") { S.msg = "Enter the dose."; return; }
+      if (lim === "invalid") { S.msg = "Enter the dose"; return; }
       g.newDose = v; S.entry = "";
       if (lim === "ok") afterDose(); else S.screen = lim;
     } else if (S.screen === "soft") { note("Soft limit overridden: " + n(g.newDose, 2) + " " + M.DRUGS[drug].doseUnit + "."); S.f.override = true; afterDose(); }
     else if (S.screen === "hard") S.screen = "dose";
     else if (S.screen === "vtbi") {
-      if (!(v > 0)) { S.msg = "Enter the volume."; return; }
+      if (!(v > 0)) { S.msg = "Enter the volume"; return; }
       S.entry = "";
       if (S.tit) { p.vtbi = v; S.tit = null; S.screen = p.running ? "run" : "paused"; note("Volume to be infused set to " + n(v, 0) + " mL."); } else { g.vtbi = v; S.screen = "review"; }
     } else if (S.screen === "review") {
@@ -950,10 +962,10 @@ th{font-weight:600;color:var(--ink-2)}
 
   function start() {
     const p = S.pump;
-    if (!(p.rate > 0)) { S.msg = "Program the infusion first."; return; }
-    if (S.screen !== "paused" && S.screen !== "run") { S.msg = "Finish this screen first."; return; }
+    if (!(p.rate > 0)) { S.msg = "Program the infusion first"; return; }
+    if (S.screen !== "paused" && S.screen !== "run") { S.msg = "Finish this screen first"; return; }
     if (p.running) return;
-    if (!(p.vtbi > 0)) { S.msg = "Set the volume to be infused."; return; }
+    if (!(p.vtbi > 0)) { S.msg = "Set the volume to be infused"; return; }
     p.running = true; S.screen = "run"; note("Start pressed at " + n(p.rate, 1) + " mL/h.");
     if (S.f.completeAt != null) { mark("good", "\"Infusion complete\" with a full bag: you reset the volume and restarted after " + span(S.t - S.f.completeAt) + "."); S.f.completeAt = null; }
     if (!S.started) {
@@ -995,7 +1007,7 @@ th{font-weight:600;color:var(--ink-2)}
   }
   function clearAlarm() {
     const p = S.pump, a = p.alarm;
-    if (a === "fault") { S.msg = "The pump does not respond to its keys."; return; }
+    if (a === "fault") { S.msg = "The pump does not respond to its keys"; return; }
     p.alarm = null; if (p.rate > 0) { S.screen = "paused"; S.tit = null; S.entry = ""; }
     if (a === "air" && p.falseAir) { p.falseAir = false; later(10, "falseair"); }
   }
@@ -1170,18 +1182,18 @@ th{font-weight:600;color:var(--ink-2)}
     const top = "<div class='top'><span>" + (p.drug ? M.DRUGS[p.drug].label + " " + conc(M.DRUGS[p.drug]) : "No program") + "</span><span id='lcdPow'></span></div>";
     const msg = S.msg ? "<p class='band warn'>" + S.msg + "</p>" : "";
     let s;
-    if (p.alarm && p.alarm !== "lowbatt") s = "<p class='band alarm'>" + M.ALARMS[p.alarm] + "</p><p>" + ({ occlusion: "Pressure is building below the pump.", upstream: "No fluid is coming from above the pump.", air: "The detector sees air in the line.", door: "The door is not shut.", empty: p.bag > 1 ? "The volume to be infused has been given." : "The bag is empty.", notset: "No set is loaded.", fault: "The pump has stopped. Take it out of use." }[p.alarm]) + "</p><p class='hint'>" + (p.alarm === "fault" ? "" : "Find the cause, then press Clear.") + "</p>";
+    if (p.alarm && p.alarm !== "lowbatt") s = "<p class='band alarm'>" + M.ALARMS[p.alarm] + "</p><p>" + ({ occlusion: "Pressure is building below the pump", upstream: "No fluid is coming from above the pump", air: "The detector sees air in the line", door: "The door is not shut", empty: p.bag > 1 ? "The volume to be infused has been given" : "The bag is empty", notset: "No set is loaded", fault: "The pump has stopped. Take it out of use." }[p.alarm]) + "</p><p class='hint'>" + (p.alarm === "fault" ? "" : "Find the cause, then press Clear") + "</p>";
     else if (S.screen === "drug") s = "<p class='ttl'>Drug library: press a number</p><ol>" + Object.keys(M.DRUGS).map(function (k) { return "<li>" + M.DRUGS[k].label + ", " + conc(M.DRUGS[k]) + "</li>"; }).join("") + "</ol>";
-    else if (S.screen === "weight") s = "<p class='ttl'>Patient weight</p><div class='entry' id='lcdEntry'>" + (S.entry || "&nbsp;") + "<small>" + S.wUnit + "</small></div><button class='soft' data-k='unit'>Change unit: kg or lb</button><p class='hint'>Enter to accept, Back to return.</p>";
+    else if (S.screen === "weight") s = "<p class='ttl'>Patient weight</p><div class='entry' id='lcdEntry'>" + (S.entry || "&nbsp;") + "<small>" + S.wUnit + "</small></div><button class='soft' data-k='unit'>Change unit: kg or lb</button><p class='hint'>Enter to accept, Back to return</p>";
     else if (S.screen === "dose") s = "<p class='ttl'>" + (S.tit ? "New dose" : "Dose") + "</p><div class='entry' id='lcdEntry'>" + (S.entry || "&nbsp;") + "<small>" + d.doseUnit + "</small></div><p class='hint'>" + (S.tit ? "Now " + n(p.dose, 2) + " " + d.doseUnit + ". " : "") + "Enter to accept, Clear to retype.</p>";
     else if (S.screen === "soft") s = "<p class='band warn'>Above the soft limit</p><p><b>" + n(g.newDose, 2) + " " + d.doseUnit + "</b> is more than the usual maximum of " + d.soft + " for " + d.label.toLowerCase() + ".</p><p class='hint'>Enter to confirm this dose. Back to retype it.</p>";
-    else if (S.screen === "hard") s = "<p class='band alarm'>Above the hard limit</p><p><b>" + n(g.newDose, 2) + " " + d.doseUnit + "</b> is more than " + d.hard + ". The pump will not accept it.</p><p class='hint'>Enter or Back to retype.</p>";
-    else if (S.screen === "vtbi") s = "<p class='ttl'>Volume to be infused</p><div class='entry' id='lcdEntry'>" + (S.entry || "&nbsp;") + "<small>mL</small></div><p class='hint'>Enter to accept, Clear to retype.</p>";
+    else if (S.screen === "hard") s = "<p class='band alarm'>Above the hard limit</p><p><b>" + n(g.newDose, 2) + " " + d.doseUnit + "</b> is more than " + d.hard + ". The pump will not accept it.</p><p class='hint'>Enter or Back to retype</p>";
+    else if (S.screen === "vtbi") s = "<p class='ttl'>Volume to be infused</p><div class='entry' id='lcdEntry'>" + (S.entry || "&nbsp;") + "<small>mL</small></div><p class='hint'>Enter to accept, Clear to retype</p>";
     else if (S.screen === "review") { const dose = S.tit ? g.newDose : g.dose, kg = S.tit ? p.kg : g.kg, rate = M.rateFor(drug, dose, kg || 1), vt = S.tit ? p.vtbi : g.vtbi;
       s = "<p class='ttl'>Review, then Enter to confirm</p><div class='row'><span>Drug</span><b>" + d.label + " " + conc(d) + "</b></div>" + (d.perKg ? "<div class='row'><span>Weight</span><b>" + (S.tit || /kg$/.test(g.wEntry) ? n(kg, 1) + " kg" : g.wEntry + " = " + n(kg, 1) + " kg") + "</b></div>" : "") +
         "<div class='row'><span>Dose</span><b>" + n(dose, 2) + " " + d.doseUnit + "</b></div><div class='row'><span>Rate</span><b>" + n(rate, 1) + " mL/h</b></div><div class='row'><span>Volume</span><b>" + n(vt, 0) + " mL in " + span(vt / rate * 60) + "</b></div>"; }
     else { const run = S.screen === "run" && p.running, pd = M.DRUGS[p.drug];
-      s = "<p class='ttl'>" + (run ? "Infusing" : p.rate > 0 ? "Paused. Press Start to run." : "Ready") + "</p><div class='big'>" + n(p.rate, 1) + "<small>mL/h</small></div>" + (run ? "<div class='bars'><i></i><i></i><i></i><i></i></div>" : "") +
+      s = "<p class='ttl'>" + (run ? "Infusing" : p.rate > 0 ? "Paused, press Start to run" : "Ready") + "</p><div class='big'>" + n(p.rate, 1) + "<small>mL/h</small></div>" + (run ? "<div class='bars'><i></i><i></i><i></i><i></i></div>" : "") +
         "<div class='row'><span>Dose</span><b>" + n(p.dose, 2) + " " + pd.doseUnit + (pd.perKg ? " at " + n(p.kg, 1) + " kg" : "") + "</b></div><div class='row'><span>Given</span><b id='lcdInf'></b></div><div class='row'><span>Left to give</span><b id='lcdLeft'></b></div>" +
         "<div><button class='soft' data-k='volume'>Set volume</button> " + (run ? "" : "<button class='soft' data-k='newprog'>New program</button>") + "</div>"; }
     return top + "<div class='scr'>" + (p.alarm === "lowbatt" ? "<p class='band warn'>Low battery. Plug the pump in.</p>" : "") + msg + s + "</div>";
@@ -1204,13 +1216,13 @@ th{font-weight:600;color:var(--ink-2)}
 
     const c = S.card;
     $("card").innerHTML = c ? "<p class='who'>" + c.who + "</p><h3>" + c.title + "</h3><div class='body'>" + (c.lines.length > 1 ? "<ul>" + c.lines.map(function (l) { return "<li>" + l + "</li>"; }).join("") + "</ul>" : "<p>" + (c.lines[0] || "") + "</p>") + "</div>" +
-      (c.choices.length ? "<div class='choices'>" + c.choices.map(function (ch, i) { return "<button class='act strong' data-c='" + i + "'" + (S.over ? " disabled" : "") + ">" + ch.label + "</button>"; }).join("") + "</div>" : "") : "<p class='who'>Bedside</p><h3>Nothing new</h3><div class='body'><p>What you find and what people tell you appears here.</p></div>";
-    $("notes").innerHTML = S.notes.slice(0, 40).map(function (x) { return "<li><time>" + clock(x.t) + "</time><span>" + x.text + "</span></li>"; }).join("");
+      (c.choices.length ? "<div class='choices'>" + c.choices.map(function (ch, i) { return "<button class='act strong' data-c='" + i + "'" + (S.over ? " disabled" : "") + ">" + ch.label + "</button>"; }).join("") + "</div>" : "") : "<p class='who'>Bedside</p><h3>Nothing new</h3><div class='body'><p>What you find and what people tell you appears here</p></div>";
+    $("notes").innerHTML = S.notes.slice(0, 40).map(function (x) { return "<li><time>" + clock(x.t) + "</time><span>" + (x.text.indexOf(". ") < 0 ? x.text.replace(/\.$/, "") : x.text) + "</span></li>"; }).join("");
 
     const f = S.f, steps = S.sc.mode === "new" && !S.f.swapped
       ? [["Bag label read against the order", f.labelRead], ["Bag hung and spiked", p.spiked], ["Line primed", p.primed], ["Set loaded, door closed", p.loaded && !p.doorOpen], ["Line connected to the patient", S.connected], ["Roller clamp open", p.clampOpen && p.spiked], ["Pump programmed and reviewed", p.rate > 0], ["Started", S.started]]
       : [["Pump read against the order", f.doubleChecked], ["Line checked from bag to arm", f.lineChecked], ["Patient looked at", f.assessed], ["Pump on mains power", p.mains], ["Infusion running", p.running]];
-    $("check").innerHTML = "<h3>" + (S.sc.mode === "new" && !S.f.swapped ? "Before the first drop" : "Taking over") + "</h3><ul class='steps'>" + steps.map(function (s) { return "<li class='" + (s[1] ? "done" : "") + "'>" + s[0] + "</li>"; }).join("") + "</ul><p class='meta'>The list shows what has been done, not whether it was done right.</p>";
+    $("check").innerHTML = "<h3>" + (S.sc.mode === "new" && !S.f.swapped ? "Before the first drop" : "Taking over") + "</h3><ul class='steps'>" + steps.map(function (s) { return "<li class='" + (s[1] ? "done" : "") + "'>" + s[0] + "</li>"; }).join("") + "</ul><p class='meta'>The list shows what has been done, not whether it was done right</p>";
 
     show("bag", p.spiked); show("airB", p.spiked && (p.air || !p.primed)); show("doorShut", !p.doorOpen); show("doorOpenG", p.doorOpen); show("setIn", p.loaded);
     show("lineOn", p.spiked && S.connected); show("lineOff", p.spiked && !S.connected); show("kinkG", p.kink); show("leak", S.leak);
@@ -1245,7 +1257,7 @@ th{font-weight:600;color:var(--ink-2)}
     $("head").setAttribute("fill", v.spo2 < 88 ? "#B9B4C9" : v.map < 56 ? "#DCD3C6" : "#E3BFA3"); $("arm").setAttribute("fill", v.spo2 < 88 ? "#B9B4C9" : "#E3BFA3");
     show("sweat", k === "insulin" && v.glucose < 4 || k === "noradrenaline" && v.map < 56); show("bleed", k === "heparin" && bleeding());
     const say = out ? "" : k === "morphine" && v.pain >= 5 ? "It hurts. " + Math.round(v.pain) + " out of 10." : k === "insulin" && v.glucose < 4 ? "I feel shaky and sweaty." : k === "noradrenaline" && v.map < 58 ? "I feel faint." : k === "noradrenaline" && v.map > 92 ? "My head is pounding." : k === "heparin" && bleeding() ? "My nose is bleeding." : "";
-    show("bubble", !!say); $("bubbleT").textContent = say;
+    show("bubble", !!say); $("bubbleT").textContent = say; $("says").textContent = say ? "The patient says: \"" + say + "\"" : "";
   }
 
   function frame(now) {

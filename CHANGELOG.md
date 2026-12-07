@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.1, December 2026
+
+A polish pass on the interface. No model or scenario changed.
+
+- The notes sit under the bedside card, so the column beside the action list is no longer empty.
+- On narrow screens the pump follows the bedside picture, and what the patient says is printed under the picture because the speech bubble is too small to read there.
+- One-line hints, captions and pump messages end without a period.
+- The run bar's corners nest with the buttons inside it, lamp colours are tokens, buttons have a pressed state and a short colour transition.
+- The bed's number plate hangs on the wall of the scene, and the small labels in the scene are larger.
+
 ## 2.0.0, December 2026
 
 A new simulator replaces the usability pilot tool of versions 1.x.

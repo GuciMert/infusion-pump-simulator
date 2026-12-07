@@ -2,7 +2,7 @@
 <header class="head">
   <h1>Infusion pump bedside simulator</h1>
   <p class="lead">One volumetric pump, one adult intensive care patient, four high-alert drugs. You are the nurse. Set the pump up, start the infusion and deal with what goes wrong. The patient responds through published pharmacokinetic models, and the faults are the kinds of problem that reach the FDA in adverse event reports.</p>
-  <p class="ribbon">A mathematical model of an idealised pump and patient, not a basis for clinical decisions.</p>
+  <p class="ribbon">A mathematical model of an idealised pump and patient, not a basis for clinical decisions</p>
   <nav class="contents" aria-label="Contents">
     <span>On this page</span>
     <a href="#shift">The shift</a>
@@ -65,6 +65,7 @@
           <path id="cableOut" class="ol" fill="none" d="M678 284 C 692 300, 684 350, 672 368" hidden/>
 
           <!-- bed -->
+          <g class="tiny"><rect x="34" y="164" width="64" height="26" rx="4" fill="#fff" class="ol"/><text id="bedNo" x="66" y="182" font-size="13" font-weight="600" text-anchor="middle"></text></g>
           <rect x="22" y="206" width="10" height="156" rx="3" fill="#8A958D" class="ol"/>
           <rect x="458" y="262" width="8" height="100" rx="3" fill="#8A958D" class="ol"/>
           <path d="M48 308 V362 M446 308 V362" class="ol"/>
@@ -103,9 +104,9 @@
             <clipPath id="bagClip"><rect x="532" y="42" width="72" height="92" rx="8"/></clipPath>
             <rect id="bagFluid" x="532" y="42" width="72" height="92" fill="#9CC3DE" clip-path="url(#bagClip)"/>
             <rect x="535" y="58" width="66" height="42" rx="2" fill="#fff" stroke="#17201C" stroke-width="1"/>
-            <text id="bagL1" x="568" y="73" font-size="9" font-weight="600" text-anchor="middle"></text>
-            <text id="bagL2" x="568" y="84" font-size="8" text-anchor="middle"></text>
-            <text id="bagL3" x="568" y="94" font-size="8" text-anchor="middle"></text>
+            <text id="bagL1" class="tiny" x="568" y="73" font-size="9" font-weight="600" text-anchor="middle"></text>
+            <text id="bagL2" class="tiny" x="568" y="84" font-size="8" text-anchor="middle"></text>
+            <text id="bagL3" class="tiny" x="568" y="94" font-size="8" text-anchor="middle"></text>
             <path d="M568 136 v6" class="ol"/>
             <rect x="561" y="142" width="14" height="32" rx="5" fill="#F7FAFB" class="ol"/>
             <rect id="pool" x="562.5" y="162" width="11" height="10.5" rx="3" fill="#9CC3DE"/>
@@ -116,7 +117,7 @@
             <g id="airB" fill="#fff" stroke="#17201C" stroke-width="1" hidden><circle cx="568" cy="179" r="2.4"/><circle cx="568" cy="203" r="2"/><circle cx="568" cy="209" r="2.4"/></g>
             <rect x="557" y="184" width="22" height="14" rx="3" fill="#fff" class="ol"/>
             <circle id="wheel" cx="568" cy="191" r="4.5" fill="#17201C"/>
-            <text id="clampT" x="552" y="195" font-size="9" text-anchor="end">clamp closed</text>
+            <text id="clampT" class="tiny" x="551" y="195" font-size="11" text-anchor="end">clamp closed</text>
           </g>
 
           <!-- pump on the stand -->
@@ -128,8 +129,8 @@
             <path d="M536 224 l-24 10 v60 l24 -4 z" fill="#A9C5B5" class="ol"/>
           </g>
           <rect x="608" y="226" width="68" height="34" rx="3" fill="#F6F8F2" stroke="#17201C" stroke-width="1"/>
-          <text id="miniA" x="642" y="241" font-size="11" font-weight="600" text-anchor="middle"></text>
-          <text id="miniB" x="642" y="254" font-size="9" text-anchor="middle"></text>
+          <text id="miniA" x="642" y="242" font-size="12" font-weight="600" text-anchor="middle"></text>
+          <text id="miniB" class="tiny" x="642" y="255" font-size="10" text-anchor="middle"></text>
           <circle id="sLamp" class="lampdot off" cx="668" cy="280" r="5" stroke="#17201C" stroke-width="1"/>
 
           <!-- downstream line -->
@@ -149,11 +150,14 @@
           </g>
         </svg>
 
+        <p class="says" id="says"></p>
         <div class="under">
-          <div class="paper card" id="card" aria-live="polite"></div>
+          <div class="aside">
+            <div class="paper card" id="card" aria-live="polite"></div>
+            <div class="paper notes"><h3>Notes</h3><ol id="notes"></ol></div>
+          </div>
           <div class="hands" id="hands" aria-label="What you can do"></div>
         </div>
-        <div class="paper notes"><h3>Notes</h3><ol id="notes"></ol></div>
       </div>
 
       <div class="col right">
@@ -289,5 +293,5 @@
 </div>
 </main>
 
-<footer class="foot"><span>Simplified model for educational and portfolio purposes.</span><span>Version 2.0, December 2026</span></footer>
+<footer class="foot"><span>Simplified model for educational and portfolio purposes</span><span>Version 2.0.1, December 2026</span></footer>
 </div>

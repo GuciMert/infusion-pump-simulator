@@ -1,6 +1,6 @@
 {
   "name": "infusion-pump-simulator",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "description": "A bedside simulator of a volumetric infusion pump: four high-alert drugs, published patient models and the pump problems reported to the FDA.",
   "scripts": {
